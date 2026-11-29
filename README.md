@@ -2,7 +2,11 @@
 
 > **The ultimate barkada food consensus decider.** Stop the endless *"Kahit saan"* debate once and for all.
 
-HungryBuseng is a modern, mobile-first web application designed for groups of friends trying to agree on where to eat. It leverages Google's free-tier **Gemini 2.5 Flash** REST API to handpick 5 real dining spots tailored to your exact location, budget, vibe, and cravings — then puts them into a high-stakes, turn-based **Veto Arena** until only 1 consensus winner remains.
+Being based in the Philippines for the past few years, I've learnt that **food** is always the answer.
+
+So I built something that gets you there quicker. 
+
+**HungryBuseng** is a modern, mobile-first web application designed for groups of friends trying to agree on where to eat. It leverages Google's free-tier **Gemini 2.5 Flash** REST API to handpick 5 real dining spots tailored to your exact location, budget, vibe, and cravings — then puts them into a high-stakes, turn-based **Veto Arena** until only 1 consensus winner remains.
 
 ---
 

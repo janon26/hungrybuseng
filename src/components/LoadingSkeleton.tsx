@@ -4,7 +4,7 @@ import { Sparkles, Utensils } from 'lucide-react'
 const LOADING_QUOTES = [
   'Bumabasa ng reviews sa area mo...',
   'Pinag-aawayan pa kung may unli-rice at masarap na sabaw...',
-  'Tinatanong si Gemini kung bukas pa yung paboritong spot...',
+  'Checking if your favorite spot is still open...',
   'Naghahanap ng aircon para sa maiinitin mong kaibigan...',
   'Sinusukat kung pasok sa budget bago magbayaran...',
   'Filtering out the indecisive "Kahit saan" answers...',
@@ -38,7 +38,7 @@ export const LoadingSkeleton: React.FC = () => {
             "{LOADING_QUOTES[quoteIndex]}"
           </h2>
           <p className="text-xs text-slate-400 pt-1">
-            Gemini 2.5 Flash is handpicking 5 real restaurants matching your exact barkada criteria...
+            Finding 5 real restaurants matching your exact barkada criteria...
           </p>
         </div>
 

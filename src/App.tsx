@@ -1,12 +1,11 @@
 import React, { useState, useEffect } from 'react'
-import { ApiKeyBanner } from './components/ApiKeyBanner'
 import { Step1Setup } from './components/Step1Setup'
 import { Step2Arena } from './components/Step2Arena'
 import { Step3Receipt } from './components/Step3Receipt'
 import { LoadingSkeleton } from './components/LoadingSkeleton'
 import { MultiplayerModal } from './components/MultiplayerModal'
 import type { CravingConfig, Restaurant } from './types'
-import { fetchRestaurants, getStoredDemoMode } from './services/gemini'
+import { fetchRestaurants } from './services/restaurants'
 import {
   subscribeToRoom,
   updateRoom,
@@ -19,7 +18,7 @@ const INITIAL_CONFIG: CravingConfig = {
   budget: 'sakto',
   filters: ['Must Have Rice', 'Aircon Needed'],
   customCraving: '',
-  friends: ['Jon', 'Alex', 'Sam'],
+  friends: [],
 }
 
 export const App: React.FC = () => {
@@ -28,18 +27,15 @@ export const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false)
   const [restaurants, setRestaurants] = useState<Restaurant[]>([])
   const [winner, setWinner] = useState<Restaurant | null>(null)
-  const [demoMode, setDemoMode] = useState<boolean>(false)
   const [notice, setNotice] = useState<string | null>(null)
 
   // Multiplayer & Room State
   const [isMultiplayerOpen, setIsMultiplayerOpen] = useState(false)
   const [activeRoom, setActiveRoom] = useState<RoomState | null>(null)
-  const [currentUser, setCurrentUser] = useState<string>('Jon')
+  const [currentUser, setCurrentUser] = useState<string>('')
 
   // Auto-detect ?room=HB-XXXX on page load
   useEffect(() => {
-    setDemoMode(getStoredDemoMode())
-
     const params = new URLSearchParams(window.location.search)
     const roomParam = params.get('room')
     if (roomParam) {
@@ -67,11 +63,16 @@ export const App: React.FC = () => {
   }, [activeRoom?.roomCode])
 
   const handleFetchSpots = async () => {
+    if (config.friends.length < 2) {
+      setNotice('Add at least 2 barkada member names to start the veto round.')
+      return
+    }
+
     setIsLoading(true)
     setNotice(null)
 
     try {
-      const result = await fetchRestaurants(config, demoMode)
+      const result = await fetchRestaurants(config)
       setRestaurants(result.spots)
       if (result.errorNotice) {
         setNotice(result.errorNotice)
@@ -157,15 +158,6 @@ export const App: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#0F172A] text-slate-100 flex flex-col selection:bg-orange-500 selection:text-white">
-      {/* Top API Key Banner */}
-      <ApiKeyBanner
-        onConfigChange={() => {
-          setDemoMode(getStoredDemoMode())
-        }}
-        demoMode={demoMode}
-        setDemoMode={setDemoMode}
-      />
-
       {/* Main Container */}
       <main className="flex-1 w-full max-w-xl mx-auto px-4 py-4 sm:py-6 flex flex-col">
         {/* Notice Banner (if any) */}
@@ -305,7 +297,7 @@ export const App: React.FC = () => {
           <div className="flex items-center justify-center gap-1.5 font-medium">
             <Utensils className="w-3.5 h-3.5 text-orange-400" />
             <span className="text-slate-400 font-semibold">HungryBuseng</span>
-            <span>— Powered by Gemini 2.5 Flash Free Tier</span>
+            <span>— Powered by smart recommendations</span>
           </div>
           <p className="text-[11px] text-slate-600 mt-1">
             Built for indecisive barkadas everywhere. No more "Kahit saan".

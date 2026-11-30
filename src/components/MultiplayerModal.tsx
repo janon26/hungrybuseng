@@ -30,7 +30,7 @@ export const MultiplayerModal: React.FC<MultiplayerModalProps> = ({
   currentUser,
 }) => {
   const [roomInput, setRoomInput] = useState('')
-  const [nameInput, setNameInput] = useState(currentUser || 'Jon')
+  const [nameInput, setNameInput] = useState(currentUser || '')
   const [copiedLink, setCopiedLink] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
@@ -194,7 +194,7 @@ export const MultiplayerModal: React.FC<MultiplayerModalProps> = ({
                   type="text"
                   value={nameInput}
                   onChange={(e) => setNameInput(e.target.value)}
-                  placeholder="e.g. Jon"
+                  placeholder="Enter your name"
                   className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-orange-500"
                 />
               </div>

@@ -24,6 +24,19 @@ export interface RoomState {
   lastUpdated: number
 }
 
+function normalizeRoomState(state: RoomState): RoomState {
+  return {
+    ...state,
+    config: {
+      ...state.config,
+      friends: Array.isArray(state.config?.friends) ? state.config.friends : [],
+      filters: Array.isArray(state.config?.filters) ? state.config.filters : [],
+    },
+    restaurants: Array.isArray(state.restaurants) ? state.restaurants : [],
+    participants: Array.isArray(state.participants) ? state.participants : [],
+  }
+}
+
 // Internal Firebase RTDB Configuration — loaded from environment variables only.
 // For local dev: copy .env.example → .env.local and fill in your values.
 // For deployment (Vercel/Netlify): set these as env vars in the platform dashboard.
@@ -125,7 +138,7 @@ export async function joinRoom(
     const roomRef = ref(db, `rooms/${roomCode}`)
     const snapshot = await get(roomRef)
     if (snapshot.exists()) {
-      current = snapshot.val() as RoomState
+      current = normalizeRoomState(snapshot.val() as RoomState)
     }
   } else {
     current = localRoomsStore.get(roomCode) || null
@@ -169,7 +182,7 @@ export function subscribeToRoom(
     const roomRef = ref(db, `rooms/${roomCode}`)
     return onValue(roomRef, (snapshot) => {
       if (snapshot.exists()) {
-        onUpdate(snapshot.val() as RoomState)
+        onUpdate(normalizeRoomState(snapshot.val() as RoomState))
       }
     })
   }
@@ -184,7 +197,7 @@ export function subscribeToRoom(
 
   const existing = localRoomsStore.get(roomCode)
   if (existing) {
-    setTimeout(() => onUpdate(existing), 0)
+    setTimeout(() => onUpdate(normalizeRoomState(existing)), 0)
   }
 
   return () => {
@@ -204,7 +217,7 @@ export async function updateRoom(
     const snapshot = await get(roomRef)
     if (snapshot.exists()) {
       const current = snapshot.val() as RoomState
-      const updated = { ...current, ...partial, lastUpdated: now }
+      const updated = { ...normalizeRoomState(current), ...partial, lastUpdated: now }
       await set(roomRef, updated)
     }
   } else {

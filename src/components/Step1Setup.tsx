@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { MapPin, Navigation, Users, Plus, X, UtensilsCrossed, Sparkles, Loader2 } from 'lucide-react'
 import type { CravingConfig, BudgetTier, BudgetOption } from '../types'
 import { soundFX } from '../utils/audio'
@@ -68,6 +68,12 @@ const AVATAR_COLORS = [
   'bg-cyan-500 text-white',
 ]
 
+interface LocationSuggestion {
+  display_name: string
+  lat: string
+  lon: string
+}
+
 export const Step1Setup: React.FC<Step1SetupProps> = ({
   config,
   onChangeConfig,
@@ -77,8 +83,62 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
   const [newFriendName, setNewFriendName] = useState('')
   const [isLocating, setIsLocating] = useState(false)
   const [locationNotice, setLocationNotice] = useState<string | null>(null)
+  const [locationSuggestions, setLocationSuggestions] = useState<LocationSuggestion[]>([])
+  const [isSearchingLocation, setIsSearchingLocation] = useState(false)
+  const [locationSearchMessage, setLocationSearchMessage] = useState<string | null>(null)
+  const skipNextLocationSearch = useRef(false)
+
+  useEffect(() => {
+    if (skipNextLocationSearch.current) {
+      skipNextLocationSearch.current = false
+      return
+    }
+
+    const query = config.location.trim()
+    if (query.length < 2) {
+      setLocationSuggestions([])
+      setLocationSearchMessage(null)
+      setIsSearchingLocation(false)
+      return
+    }
+
+    const controller = new AbortController()
+    const timer = window.setTimeout(async () => {
+      setIsSearchingLocation(true)
+      setLocationSearchMessage(null)
+      try {
+        const params = new URLSearchParams({
+          format: 'jsonv2',
+          addressdetails: '1',
+          limit: '6',
+          q: query.toLowerCase(),
+        })
+        const response = await fetch(
+          `https://nominatim.openstreetmap.org/search?${params.toString()}`,
+          { headers: { 'Accept-Language': 'en' }, signal: controller.signal }
+        )
+        if (!response.ok) throw new Error('Location search failed')
+        const results = (await response.json()) as LocationSuggestion[]
+        setLocationSuggestions(results)
+        setLocationSearchMessage(results.length === 0 ? 'No matching locations found.' : null)
+      } catch (error) {
+        if ((error as Error).name !== 'AbortError') {
+          setLocationSuggestions([])
+          setLocationSearchMessage('Location suggestions are temporarily unavailable.')
+        }
+      } finally {
+        if (!controller.signal.aborted) setIsSearchingLocation(false)
+      }
+    }, 350)
+
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+  }, [config.location])
 
   const handleLocationChange = (val: string) => {
+    setLocationNotice(null)
     onChangeConfig({
       ...config,
       location: val,
@@ -86,9 +146,55 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
     })
   }
 
+  const handleSelectLocation = (suggestion: LocationSuggestion) => {
+    const latitude = Number(suggestion.lat)
+    const longitude = Number(suggestion.lon)
+    onChangeConfig({
+      ...config,
+      location: suggestion.display_name,
+      coordinates: Number.isFinite(latitude) && Number.isFinite(longitude)
+        ? { lat: latitude, lng: longitude, areaName: suggestion.display_name }
+        : undefined,
+    })
+    skipNextLocationSearch.current = true
+    setLocationSuggestions([])
+    setLocationNotice(null)
+  }
+
+  const handleApproximateLocation = async () => {
+    setIsLocating(true)
+    setLocationNotice('Finding your approximate area from your network...')
+
+    try {
+      const res = await fetch('https://ipapi.co/json/')
+      if (!res.ok) throw new Error('Approximate location lookup failed')
+      const data = await res.json()
+      if (!data.city) throw new Error('No approximate location available')
+
+      const formatted = [data.city, data.region].filter(Boolean).join(', ')
+      const latitude = Number(data.latitude)
+      const longitude = Number(data.longitude)
+      const coordinates = Number.isFinite(latitude) && Number.isFinite(longitude)
+        ? { lat: latitude, lng: longitude, areaName: formatted }
+        : undefined
+
+      onChangeConfig({ ...config, location: formatted, coordinates })
+      setLocationNotice(`📍 Approximate area detected: ${formatted}`)
+    } catch {
+      setLocationNotice('Could not determine your area. Please type your location manually.')
+    } finally {
+      setIsLocating(false)
+    }
+  }
+
   const handleNearMe = () => {
     if (!navigator.geolocation) {
-      alert('Geolocation is not supported by your browser.')
+      void handleApproximateLocation()
+      return
+    }
+
+    if (!window.isSecureContext) {
+      void handleApproximateLocation()
       return
     }
 
@@ -137,10 +243,16 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
       },
       (err) => {
         setIsLocating(false)
-        setLocationNotice('Could not retrieve location. Please type manually.')
+        const message =
+          err.code === err.PERMISSION_DENIED
+            ? 'Location permission was denied. Allow it in your browser settings, then try again.'
+            : err.code === err.TIMEOUT
+            ? 'Location took too long to respond. Check GPS and try again.'
+            : 'Could not retrieve location. Check GPS and try again, or type it manually.'
+        setLocationNotice(message)
         console.warn('Geolocation error:', err)
       },
-      { timeout: 9000 }
+      { enableHighAccuracy: false, maximumAge: 300000, timeout: 15000 }
     )
   }
 
@@ -198,7 +310,7 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
         </h1>
         <p className="text-slate-400 text-sm max-w-md mx-auto">
           Wala nang magsasabi ng <span className="text-orange-400 font-semibold italic">"Kahit saan"</span>. Set
-          your craving, let Gemini pick 5 spots, and veto hanggang isa na lang matira!
+          your craving, let smart recommendations pick 5 spots, and veto hanggang isa na lang matira!
         </p>
       </div>
 
@@ -223,6 +335,27 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
                 placeholder="e.g. Katipunan, Quezon City or SM Megamall"
                 className="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors shadow-inner"
               />
+              {(isSearchingLocation || locationSuggestions.length > 0 || locationSearchMessage) && (
+                <div className="absolute z-20 left-0 right-0 mt-2 overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-2xl">
+                  {isSearchingLocation ? (
+                    <div className="px-4 py-3 text-xs text-slate-400">Searching locations...</div>
+                  ) : locationSearchMessage ? (
+                    <div className="px-4 py-3 text-xs text-slate-400">{locationSearchMessage}</div>
+                  ) : (
+                    locationSuggestions.map((suggestion) => (
+                      <button
+                        key={`${suggestion.lat}-${suggestion.lon}-${suggestion.display_name}`}
+                        type="button"
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => handleSelectLocation(suggestion)}
+                        className="block w-full px-4 py-3 text-left text-xs text-slate-200 hover:bg-slate-800 transition-colors border-b border-slate-800 last:border-b-0"
+                      >
+                        {suggestion.display_name}
+                      </button>
+                    ))
+                  )}
+                </div>
+              )}
             </div>
 
             <button
@@ -268,6 +401,9 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
               </button>
             ))}
           </div>
+          <p className="text-[10px] text-slate-500">
+            Location and restaurant data © OpenStreetMap contributors
+          </p>
         </div>
 
         {/* Section 2: Budget Tiers */}
@@ -429,7 +565,7 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
               type="text"
               value={newFriendName}
               onChange={(e) => setNewFriendName(e.target.value)}
-              placeholder="Add another friend (e.g. Maria)..."
+              placeholder="Enter a barkada member name..."
               className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-orange-500"
             />
             <button
@@ -440,6 +576,11 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
               <span>Add</span>
             </button>
           </form>
+          {config.friends.length < 2 && (
+            <p className="text-[11px] text-amber-400">
+              Add at least 2 names to start the veto round.
+            </p>
+          )}
         </div>
 
         {/* Primary CTA */}
@@ -450,7 +591,7 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
               soundFX.playPop()
               onSubmit()
             }}
-            disabled={isLoading || !config.location.trim()}
+            disabled={isLoading || !config.location.trim() || config.friends.length < 2}
             className="w-full relative group overflow-hidden rounded-2xl bg-gradient-to-r from-orange-500 via-amber-500 to-red-500 p-0.5 font-bold shadow-lg shadow-orange-500/25 transition-all duration-300 hover:shadow-orange-500/40 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <div className="relative flex items-center justify-center gap-2.5 rounded-[14px] bg-slate-900/40 px-6 py-4 text-white font-extrabold text-base transition-all group-hover:bg-transparent">

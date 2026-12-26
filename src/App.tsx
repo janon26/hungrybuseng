@@ -7,7 +7,8 @@ import type { CravingConfig, Restaurant } from './types'
 import { findRestaurants, pickFive } from './services/restaurants'
 import { loadConfig, loadRound, saveConfig, saveRound } from './services/storage'
 import { leadingSpots, tallyVotes } from './utils/votes'
-import { Utensils, AlertTriangle, X, ArrowLeft } from 'lucide-react'
+import { soundFX } from './utils/audio'
+import { Utensils, AlertTriangle, X, ArrowLeft, Volume2, VolumeX } from 'lucide-react'
 
 const INITIAL_CONFIG: CravingConfig = {
   location: 'Katipunan, Quezon City',
@@ -31,6 +32,7 @@ export const App: React.FC = () => {
   const [votes, setVotes] = useState<string[][]>(savedRound?.votes ?? [])
   const [notice, setNotice] = useState<string | null>(null)
   const [searchError, setSearchError] = useState<string | null>(null)
+  const [isMuted, setIsMuted] = useState(soundFX.muted)
 
   // Each step starts at the top of the page
   useEffect(() => {
@@ -45,6 +47,11 @@ export const App: React.FC = () => {
   useEffect(() => {
     saveRound(step === 1 ? null : { step, restaurants, pool, seenIds, votes, winner })
   }, [step, restaurants, pool, seenIds, votes, winner])
+
+  const toggleMute = () => {
+    soundFX.setMuted(!isMuted)
+    setIsMuted(!isMuted)
+  }
 
   const handleFetchSpots = async () => {
     if (config.friends.length < 2) {
@@ -129,46 +136,59 @@ export const App: React.FC = () => {
         )}
 
         {/* Stepper Progress Indicator */}
-        <div className="flex items-center justify-between mb-5 px-2">
-          {[
-            { num: 1, label: 'Cravings' },
-            { num: 2, label: 'Vote' },
-            { num: 3, label: 'Verdict' },
-          ].map((item, idx) => {
-            const isActive = step === item.num
-            const isDone = step > item.num
-            return (
-              <React.Fragment key={item.num}>
-                <div className="flex items-center gap-2">
-                  <div
-                    className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs transition-all ${
-                      isActive
-                        ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white ring-4 ring-orange-500/20'
-                        : isDone
-                        ? 'bg-emerald-500 text-slate-950 font-bold'
-                        : 'bg-slate-800 text-slate-500 border border-slate-700'
-                    }`}
-                  >
-                    {isDone ? '✓' : item.num}
+        <div className="flex items-center gap-3 mb-5">
+          <div className="flex-1 flex items-center justify-between px-2">
+            {[
+              { num: 1, label: 'Cravings' },
+              { num: 2, label: 'Vote' },
+              { num: 3, label: 'Verdict' },
+            ].map((item, idx) => {
+              const isActive = step === item.num
+              const isDone = step > item.num
+              return (
+                <React.Fragment key={item.num}>
+                  <div className="flex items-center gap-2">
+                    <div
+                      className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs transition-all ${
+                        isActive
+                          ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white ring-4 ring-orange-500/20'
+                          : isDone
+                          ? 'bg-emerald-500 text-slate-950 font-bold'
+                          : 'bg-slate-800 text-slate-500 border border-slate-700'
+                      }`}
+                    >
+                      {isDone ? '✓' : item.num}
+                    </div>
+                    <span
+                      className={`text-xs font-semibold hidden sm:inline ${
+                        isActive ? 'text-white' : isDone ? 'text-slate-300' : 'text-slate-500'
+                      }`}
+                    >
+                      {item.label}
+                    </span>
                   </div>
-                  <span
-                    className={`text-xs font-semibold hidden sm:inline ${
-                      isActive ? 'text-white' : isDone ? 'text-slate-300' : 'text-slate-500'
-                    }`}
-                  >
-                    {item.label}
-                  </span>
-                </div>
-                {idx < 2 && (
-                  <div
-                    className={`flex-1 h-[2px] mx-2 transition-all ${
-                      step > idx + 1 ? 'bg-emerald-500/70' : 'bg-slate-800'
-                    }`}
-                  />
-                )}
-              </React.Fragment>
-            )
-          })}
+                  {idx < 2 && (
+                    <div
+                      className={`flex-1 h-[2px] mx-2 transition-all ${
+                        step > idx + 1 ? 'bg-emerald-500/70' : 'bg-slate-800'
+                      }`}
+                    />
+                  )}
+                </React.Fragment>
+              )
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={toggleMute}
+            aria-label="Mute sounds"
+            aria-pressed={isMuted}
+            title={isMuted ? 'Sounds off' : 'Sounds on'}
+            className="p-2 rounded-lg border border-slate-700 text-slate-400 hover:text-white shrink-0"
+          >
+            {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+          </button>
         </div>
 
         {/* Dynamic View by Step */}

@@ -1,10 +1,20 @@
 // Simple synthesized web audio effects (zero external files required, zero latency)
 
+import { readJson, writeJson } from '../services/storage'
+
+const MUTE_KEY = 'hungrybuseng:muted'
+
 class SoundFX {
   private ctx: AudioContext | null = null
+  muted = readJson(MUTE_KEY) === true
+
+  setMuted(muted: boolean): void {
+    this.muted = muted
+    writeJson(MUTE_KEY, muted)
+  }
 
   private getContext(): AudioContext | null {
-    if (typeof window === 'undefined') return null
+    if (typeof window === 'undefined' || this.muted) return null
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext
       if (AudioCtx) {

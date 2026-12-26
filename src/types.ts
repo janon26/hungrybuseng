@@ -1,8 +1,10 @@
 export interface Restaurant {
   id: string
   name: string
+  chain: string
   cuisine: string
   pricePerPerson: string
+  distanceKm: number
   distanceNote: string
   mustOrderDish: string
   wittyPitch: string
@@ -26,6 +28,7 @@ export interface CravingConfig {
   location: string
   coordinates?: { lat: number; lng: number; areaName?: string }
   budget: BudgetTier
+  radiusKm: number
   filters: string[]
   customCraving: string
   friends: string[]

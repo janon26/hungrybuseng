@@ -5,7 +5,7 @@ import { Step3Receipt } from './components/Step3Receipt'
 import { LoadingSkeleton } from './components/LoadingSkeleton'
 import { MultiplayerModal } from './components/MultiplayerModal'
 import type { CravingConfig, Restaurant } from './types'
-import { fetchRestaurants } from './services/restaurants'
+import { findRestaurants, pickFive } from './services/restaurants'
 import { loadConfig, saveConfig } from './services/storage'
 import {
   subscribeToRoom,
@@ -21,6 +21,7 @@ const INITIAL_CONFIG: CravingConfig = {
   location: 'Katipunan, Quezon City',
   coordinates: { lat: 14.6394, lng: 121.0742 },
   budget: 'sakto',
+  radiusKm: 1,
   filters: ['Must Have Rice', 'Aircon Needed'],
   customCraving: '',
   friends: [],
@@ -31,6 +32,8 @@ export const App: React.FC = () => {
   const [config, setConfig] = useState<CravingConfig>(() => loadConfig(INITIAL_CONFIG))
   const [isLoading, setIsLoading] = useState(false)
   const [restaurants, setRestaurants] = useState<Restaurant[]>([])
+  const [pool, setPool] = useState<Restaurant[]>([])
+  const [seenIds, setSeenIds] = useState<string[]>([])
   const [winner, setWinner] = useState<Restaurant | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
@@ -38,6 +41,11 @@ export const App: React.FC = () => {
   const [isMultiplayerOpen, setIsMultiplayerOpen] = useState(false)
   const [activeRoom, setActiveRoom] = useState<RoomState | null>(null)
   const [currentUser, setCurrentUser] = useState<string>('')
+
+  // Each step starts at the top of the page
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [step])
 
   // Remember names and location on this phone
   useEffect(() => {
@@ -82,17 +90,18 @@ export const App: React.FC = () => {
     setNotice(null)
 
     try {
-      const result = await fetchRestaurants(config)
-      setRestaurants(result.spots)
-      if (result.errorNotice) {
-        setNotice(result.errorNotice)
-      }
+      const result = await findRestaurants(config)
+      const { picks, seen } = pickFive(result.pool, [])
+      setPool(result.pool)
+      setSeenIds(seen)
+      setRestaurants(picks)
+      setNotice(result.notice ?? null)
       setStep(2)
 
       // Sync to room if active
       if (activeRoom) {
         await updateRoom(activeRoom.roomCode, {
-          restaurants: result.spots,
+          restaurants: picks,
           step: 2,
           currentFriendIndex: 0,
         })
@@ -102,6 +111,13 @@ export const App: React.FC = () => {
     } finally {
       setIsLoading(false)
     }
+  }
+
+  const handleShowOthers = () => {
+    const { picks, seen } = pickFive(pool, seenIds)
+    setSeenIds(seen)
+    setRestaurants(picks)
+    window.scrollTo(0, 0)
   }
 
   const handleFinishVerdict = async (finalWinner: Restaurant, updatedList: Restaurant[]) => {
@@ -289,6 +305,7 @@ export const App: React.FC = () => {
               friends={config.friends}
               onFinishVerdict={handleFinishVerdict}
               onSpotsChange={handleSpotsChange}
+              onShowOthers={pool.length > 5 ? handleShowOthers : undefined}
               currentFriendIndex={activeRoom?.currentFriendIndex ?? 0}
               isMultiplayer={Boolean(activeRoom)}
               currentUser={currentUser}

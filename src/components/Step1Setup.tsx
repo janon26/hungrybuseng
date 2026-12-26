@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react'
 import { MapPin, Navigation, Users, Plus, X, UtensilsCrossed, Sparkles, Loader2, Search } from 'lucide-react'
 import type { CravingConfig, BudgetTier, BudgetOption } from '../types'
 import { soundFX } from '../utils/audio'
+import { RADIUS_OPTIONS_KM } from '../services/restaurants'
 import { describeCoordinates, searchLocations, type LocationResult } from '../services/location'
 
 interface Step1SetupProps {
@@ -376,6 +377,33 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
           <p className="text-[10px] text-slate-500">
             Location and restaurant data © OpenStreetMap contributors
           </p>
+        </div>
+
+        {/* Distance */}
+        <div className="space-y-2.5">
+          <span id="distance-label" className="text-xs font-bold uppercase tracking-wider text-slate-300">
+            How far?
+          </span>
+          <div role="group" aria-labelledby="distance-label" className="grid grid-cols-3 gap-2">
+            {RADIUS_OPTIONS_KM.map((km) => (
+              <button
+                key={km}
+                type="button"
+                aria-pressed={config.radiusKm === km}
+                onClick={() => {
+                  soundFX.playPop()
+                  onChangeConfig({ ...config, radiusKm: km })
+                }}
+                className={`py-2.5 rounded-xl text-xs font-bold border transition-all ${
+                  config.radiusKm === km
+                    ? 'bg-orange-500/20 border-orange-500/60 text-orange-200'
+                    : 'bg-slate-900/60 border-slate-700/70 text-slate-300 hover:border-slate-600'
+                }`}
+              >
+                {km} km
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Section 2: Budget Tiers */}

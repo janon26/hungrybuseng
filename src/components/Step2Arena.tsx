@@ -8,6 +8,7 @@ interface Step2ArenaProps {
   friends: string[]
   onFinishVerdict: (winner: Restaurant, updatedList: Restaurant[]) => void
   onSpotsChange?: (updated: Restaurant[], nextIdx: number) => void
+  onShowOthers?: () => void
   currentFriendIndex?: number
   isMultiplayer?: boolean
   currentUser?: string
@@ -27,6 +28,7 @@ export const Step2Arena: React.FC<Step2ArenaProps> = ({
   friends,
   onFinishVerdict,
   onSpotsChange,
+  onShowOthers,
   currentFriendIndex: externalIndex = 0,
   isMultiplayer = false,
   currentUser,
@@ -202,6 +204,16 @@ export const Step2Arena: React.FC<Step2ArenaProps> = ({
           <span className="text-orange-400 font-semibold">{5 - activeSpots.length} / 4 vetoed</span>
         </div>
       </div>
+
+      {onShowOthers && activeSpots.length === spots.length && !isRouletteSpinning && (
+        <button
+          type="button"
+          onClick={onShowOthers}
+          className="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-bold text-slate-200"
+        >
+          Show me 5 others
+        </button>
+      )}
 
       {/* 5 Restaurant Cards */}
       <div className="space-y-4">

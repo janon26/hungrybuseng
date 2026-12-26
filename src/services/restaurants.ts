@@ -9,6 +9,8 @@ interface OverpassElement {
   tags?: Record<string, string>
 }
 
+export const RADIUS_OPTIONS_KM = [1, 2, 3]
+const PICK_COUNT = 5
 const OVERPASS_URL = 'https://overpass-api.de/api/interpreter'
 
 const PRICE_BY_BUDGET: Record<CravingConfig['budget'], string> = {
@@ -41,45 +43,51 @@ function titleCase(value: string): string {
     .join(' ')
 }
 
-function getElementCoordinates(element: OverpassElement): { lat: number; lon: number } | null {
-  const lat = element.lat ?? element.center?.lat
-  const lon = element.lon ?? element.center?.lon
-  return typeof lat === 'number' && typeof lon === 'number' ? { lat, lon } : null
+// "Jollibee - Katipunan" and "Jollibee" are the same chain
+function chainKey(name: string): string {
+  const base = name.toLowerCase().split(/ [-–|@]|\(/)[0]
+  return base.replace(/[^\p{L}\p{N}]/gu, '') || name.toLowerCase()
 }
 
-async function fetchNearbyRestaurants(lat: number, lon: number): Promise<OverpassElement[]> {
-  const query = `
-[out:json][timeout:25];
-(
-  nwr["amenity"="restaurant"](around:5000,${lat},${lon});
-  nwr["amenity"="cafe"](around:5000,${lat},${lon});
-  nwr["amenity"="fast_food"](around:5000,${lat},${lon});
-);
-out center tags;
-`
-
+async function requestOverpass(query: string): Promise<OverpassElement[]> {
   const response = await fetch(OVERPASS_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
     body: `data=${encodeURIComponent(query)}`,
+    signal: AbortSignal.timeout(40000),
   })
-  if (!response.ok) throw new Error('Nearby restaurant data is temporarily unavailable.')
+  if (!response.ok) throw new Error(`Map server returned ${response.status}`)
 
-  const data = (await response.json()) as { elements?: OverpassElement[] }
+  // A busy server can cut the body off (parse error) or report a runtime error in "remark"
+  const data = (await response.json()) as { elements?: OverpassElement[]; remark?: string }
+  if (data.remark?.includes('runtime error')) throw new Error(data.remark)
   return data.elements || []
+}
+
+async function fetchNearby(lat: number, lon: number, radiusKm: number): Promise<OverpassElement[]> {
+  const query = `[out:json][timeout:25];
+nwr["amenity"~"^(restaurant|cafe|fast_food)$"]["name"](around:${radiusKm * 1000},${lat},${lon});
+out center tags;`
+
+  try {
+    return await requestOverpass(query).catch(() => requestOverpass(query))
+  } catch {
+    throw new Error('Couldn’t load places because the map server is busy. Please try again.')
+  }
 }
 
 function toRestaurant(
   element: OverpassElement,
   config: CravingConfig,
-  center: { lat: number; lon: number }
-): (Restaurant & { score: number }) | null {
+  center: { lat: number; lng: number }
+): Restaurant | null {
   const tags = element.tags || {}
   const name = tags.name?.trim()
-  const coordinates = getElementCoordinates(element)
-  if (!name || !coordinates) return null
+  const lat = element.lat ?? element.center?.lat
+  const lon = element.lon ?? element.center?.lon
+  if (!name || typeof lat !== 'number' || typeof lon !== 'number') return null
 
-  const distanceKm = distanceInKm(center.lat, center.lon, coordinates.lat, coordinates.lon)
+  const distanceKm = distanceInKm(center.lat, center.lng, lat, lon)
   const amenity = tags.amenity || 'restaurant'
   const cuisine = tags.cuisine
     ? tags.cuisine.split(';').map(titleCase).join(' / ')
@@ -88,43 +96,91 @@ function toRestaurant(
     : amenity === 'fast_food'
     ? 'Quick Bites'
     : 'Restaurant'
-  const dish = tags['food:speciality'] || tags.dish || tags['contact:menu'] || 'House specialty'
-  const locationLabel = config.location
-  const preferenceText = `${config.filters.join(' ')} ${config.customCraving}`.toLowerCase()
-  const tagText = `${name} ${cuisine} ${tags.description || ''}`.toLowerCase()
-  const preferenceBoost = preferenceText
-    .split(/\s+/)
-    .filter((word) => word.length > 3 && tagText.includes(word)).length
 
   return {
     id: `osm-${element.type}-${element.id}`,
     name,
+    chain: chainKey(tags.brand || name),
     cuisine,
     pricePerPerson: PRICE_BY_BUDGET[config.budget],
+    distanceKm,
     distanceNote: formatDistance(distanceKm),
-    mustOrderDish: dish,
-    wittyPitch: `${name} is a real nearby ${cuisine.toLowerCase()} option for the barkada.` ,
-    mapsSearchQuery: `${name} ${locationLabel}`,
-    score: preferenceBoost * 3 - distanceKm,
+    mustOrderDish: tags['food:speciality'] || tags.dish || 'House specialty',
+    wittyPitch: `${name} is a real nearby ${cuisine.toLowerCase()} option for the barkada.`,
+    mapsSearchQuery: `${name} ${config.location}`,
   }
 }
 
-export async function fetchRestaurants(
-  config: CravingConfig
-): Promise<{ spots: Restaurant[]; errorNotice?: string }> {
-  if (!config.coordinates) throw new Error('Pick a location first.')
-  const center = { lat: config.coordinates.lat, lon: config.coordinates.lng }
-  const elements = await fetchNearbyRestaurants(center.lat, center.lon)
-  const spots = elements
-    .map((element) => toRestaurant(element, config, center))
-    .filter((spot): spot is Restaurant & { score: number } => Boolean(spot))
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 5)
-    .map(({ score: _score, ...spot }) => spot)
+/** One entry per chain, using the branch closest to you. */
+function nearestPerChain(restaurants: Restaurant[]): Restaurant[] {
+  const byChain = new Map<string, Restaurant>()
+  for (const spot of [...restaurants].sort((a, b) => a.distanceKm - b.distanceKm)) {
+    if (!byChain.has(spot.chain)) byChain.set(spot.chain, spot)
+  }
+  return Array.from(byChain.values())
+}
 
-  if (spots.length < 5) {
-    throw new Error(`Only found ${spots.length} mapped food spots near this area. Try a nearby city or mall.`)
+export async function findRestaurants(
+  config: CravingConfig
+): Promise<{ pool: Restaurant[]; notice?: string }> {
+  const center = config.coordinates
+  if (!center) throw new Error('Pick a location first.')
+
+  // Widen the search until there are enough places for a full round
+  const radii = RADIUS_OPTIONS_KM.filter((km) => km >= config.radiusKm)
+  let pool: Restaurant[] = []
+  let radiusKm = config.radiusKm
+
+  for (const km of radii) {
+    let elements: OverpassElement[]
+    try {
+      elements = await fetchNearby(center.lat, center.lng, km)
+    } catch (error) {
+      // A failed wider search shouldn't throw away places already found
+      if (pool.length >= 2) break
+      throw error
+    }
+    radiusKm = km
+    pool = nearestPerChain(
+      elements
+        .map((element) => toRestaurant(element, config, center))
+        .filter((spot): spot is Restaurant => spot !== null)
+    )
+    if (pool.length >= PICK_COUNT) break
   }
 
-  return { spots }
+  if (pool.length < 2) {
+    throw new Error(`Not enough matching places within ${radiusKm} km. Try another area or fewer filters.`)
+  }
+
+  if (pool.length < PICK_COUNT) {
+    return { pool, notice: `Only ${pool.length} places match within ${radiusKm} km.` }
+  }
+
+  return radiusKm > config.radiusKm
+    ? { pool, notice: `Too few places within ${config.radiusKm} km, so this includes places up to ${radiusKm} km.` }
+    : { pool }
+}
+
+function shuffle<T>(items: T[]): T[] {
+  const copy = [...items]
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[copy[i], copy[j]] = [copy[j], copy[i]]
+  }
+  return copy
+}
+
+/** Picks five at random, preferring places that haven't been shown yet. */
+export function pickFive(pool: Restaurant[], seen: string[]): { picks: Restaurant[]; seen: string[] } {
+  const fresh = shuffle(pool.filter((spot) => !seen.includes(spot.id)))
+  if (fresh.length >= PICK_COUNT) {
+    const picks = fresh.slice(0, PICK_COUNT)
+    return { picks, seen: [...seen, ...picks.map((spot) => spot.id)] }
+  }
+
+  // Ran out of new places: top up from earlier ones and start the cycle again
+  const earlier = shuffle(pool.filter((spot) => seen.includes(spot.id)))
+  const picks = [...fresh, ...earlier].slice(0, PICK_COUNT)
+  return { picks, seen: picks.map((spot) => spot.id) }
 }

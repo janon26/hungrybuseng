@@ -414,7 +414,7 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
               <span>Barkada Squad (Voters)</span>
             </label>
             <span className="text-[11px] text-slate-400">
-              {config.friends.length} members ready to veto
+              {config.friends.length} members ready to vote
             </span>
           </div>
 
@@ -465,7 +465,7 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
           </form>
           {config.friends.length < 2 && (
             <p className="text-[11px] text-amber-400">
-              Add at least 2 names to start the veto round.
+              Add at least 2 names to start voting.
             </p>
           )}
         </div>

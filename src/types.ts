@@ -6,9 +6,6 @@ export interface Restaurant {
   distanceKm: number
   distanceNote: string
   mapsSearchQuery: string
-  isVetoed?: boolean
-  vetoedBy?: string
-  vetoedAt?: string
 }
 
 export interface CravingConfig {

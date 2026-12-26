@@ -3,12 +3,15 @@ import confetti from 'canvas-confetti'
 import { MapPin, Copy, RotateCcw, Check, ExternalLink, Trophy, Flame } from 'lucide-react'
 import type { Restaurant } from '../types'
 import { soundFX } from '../utils/audio'
+import { tallyVotes, leadingSpots } from '../utils/votes'
+import { mapsUrl as getMapsUrl } from '../utils/maps'
 
 interface Step3ReceiptProps {
   winner: Restaurant
   allRestaurants: Restaurant[]
   location: string
   friends: string[]
+  votes: string[][]
   onStartOver: () => void
 }
 
@@ -17,6 +20,7 @@ export const Step3Receipt: React.FC<Step3ReceiptProps> = ({
   allRestaurants,
   location,
   friends,
+  votes,
   onStartOver,
 }) => {
   const [copied, setCopied] = useState(false)
@@ -57,20 +61,20 @@ export const Step3Receipt: React.FC<Step3ReceiptProps> = ({
     })()
   }, [])
 
-  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    winner.mapsSearchQuery
-  )}`
+  const mapsUrl = getMapsUrl(winner)
 
-  const vetoedSpots = allRestaurants.filter((s) => s.id !== winner.id && s.isVetoed)
+  const results = tallyVotes(allRestaurants, friends, votes)
+  const winnerVotes = results.find((result) => result.spot.id === winner.id)?.voters.length ?? 0
+  const wonTieBreaker = leadingSpots(results).length > 1
+  const verdict = `${winnerVotes} of ${friends.length} voted for it${wonTieBreaker ? ', won the tie-breaker' : ''}`
 
   // Copy clean text for Messenger/Viber/Discord
   const handleCopyChat = () => {
     soundFX.playPop()
 
-    const vetoListText =
-      vetoedSpots.length > 0
-        ? vetoedSpots.map((s) => `• ${s.name} (Vetoed by ${s.vetoedBy || 'Barkada'})`).join('\n')
-        : '• Unanimous consensus!'
+    const voteText = results
+      .map(({ spot, voters }) => `• ${spot.name}: ${voters.length}${voters.length ? ` (${voters.join(', ')})` : ''}`)
+      .join('\n')
 
     const textToCopy = `🍽️ *HUNGRYBUSENG — OFFICIAL BARKADA RESOLUTION* 🍽️
 📅 ${currentTimestamp}
@@ -79,11 +83,12 @@ export const Step3Receipt: React.FC<Step3ReceiptProps> = ({
 
 🏆 *OFFICIAL WINNER:*
 👉 *${winner.name}*
+🗳️ ${verdict}
 🏷️ Cuisine: ${winner.cuisine}
 📍 Distance: ${winner.distanceNote}
 
-🚫 *Veto Log (Eliminated):*
-${vetoListText}
+📊 *Votes:*
+${voteText}
 
 📌 *Google Maps:* ${mapsUrl}
 
@@ -166,36 +171,32 @@ ${vetoListText}
             <div className="text-[11px] text-slate-600">
               📍 {winner.distanceNote}
             </div>
+            <div className="text-xs font-bold text-slate-900">{verdict}</div>
           </div>
 
           {/* Dotted Divider */}
           <div className="border-t-2 border-dashed border-slate-400 my-2" />
 
-          {/* VETO LOG */}
+          {/* VOTE COUNT */}
           <div className="space-y-1.5">
             <div className="text-[10px] font-bold uppercase tracking-wider text-slate-700 flex justify-between">
-              <span>ELIMINATED CANDIDATES (VETO LOG):</span>
-              <span>BY:</span>
+              <span>THE VOTES:</span>
+              <span>COUNT:</span>
             </div>
 
-            {vetoedSpots.length > 0 ? (
-              <div className="text-[11px] space-y-1">
-                {vetoedSpots.map((spot) => (
-                  <div key={spot.id} className="flex items-center justify-between gap-2">
-                    <span className="text-slate-600 line-through truncate flex-1">
+            <div className="text-[11px] space-y-1.5">
+              {results.map(({ spot, voters }) => (
+                <div key={spot.id}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`truncate flex-1 ${spot.id === winner.id ? 'font-bold text-slate-950' : 'text-slate-600'}`}>
                       {spot.name}
                     </span>
-                    <span className="text-red-700 font-bold shrink-0 text-[10px]">
-                      {spot.vetoedBy || 'Barkada'}
-                    </span>
+                    <span className="font-bold text-slate-900 shrink-0">{voters.length}</span>
                   </div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-[11px] text-slate-600 italic">
-                Unanimous pick — no spots were vetoed!
-              </div>
-            )}
+                  {voters.length > 0 && <div className="text-[10px] text-slate-500">{voters.join(', ')}</div>}
+                </div>
+              ))}
+            </div>
           </div>
 
           {/* Dotted Divider */}

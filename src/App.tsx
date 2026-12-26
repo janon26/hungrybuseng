@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react'
 import { Step1Setup } from './components/Step1Setup'
-import { Step2Arena } from './components/Step2Arena'
+import { Step2Vote } from './components/Step2Vote'
 import { Step3Receipt } from './components/Step3Receipt'
 import { LoadingSkeleton } from './components/LoadingSkeleton'
 import { MultiplayerModal } from './components/MultiplayerModal'
 import type { CravingConfig, Restaurant } from './types'
 import { findRestaurants, pickFive } from './services/restaurants'
 import { loadConfig, saveConfig } from './services/storage'
+import { leadingSpots, tallyVotes } from './utils/votes'
 import {
   subscribeToRoom,
   updateRoom,
@@ -34,6 +35,7 @@ export const App: React.FC = () => {
   const [pool, setPool] = useState<Restaurant[]>([])
   const [seenIds, setSeenIds] = useState<string[]>([])
   const [winner, setWinner] = useState<Restaurant | null>(null)
+  const [votes, setVotes] = useState<string[][]>([])
   const [notice, setNotice] = useState<string | null>(null)
 
   // Multiplayer & Room State
@@ -81,7 +83,7 @@ export const App: React.FC = () => {
 
   const handleFetchSpots = async () => {
     if (config.friends.length < 2) {
-      setNotice('Add at least 2 barkada member names to start the veto round.')
+      setNotice('Add at least 2 barkada member names to start voting.')
       return
     }
 
@@ -94,6 +96,7 @@ export const App: React.FC = () => {
       setPool(result.pool)
       setSeenIds(seen)
       setRestaurants(picks)
+      setVotes([])
       setNotice(result.notice ?? null)
       setStep(2)
 
@@ -116,37 +119,34 @@ export const App: React.FC = () => {
     const { picks, seen } = pickFive(pool, seenIds)
     setSeenIds(seen)
     setRestaurants(picks)
+    setVotes([])
     window.scrollTo(0, 0)
   }
 
-  const handleFinishVerdict = async (finalWinner: Restaurant, updatedList: Restaurant[]) => {
+  const finishRound = async (finalWinner: Restaurant) => {
     setWinner(finalWinner)
-    setRestaurants(updatedList)
     setStep(3)
 
     if (activeRoom) {
-      await updateRoom(activeRoom.roomCode, {
-        winner: finalWinner,
-        restaurants: updatedList,
-        step: 3,
-      })
+      await updateRoom(activeRoom.roomCode, { winner: finalWinner, restaurants, step: 3 })
     }
   }
 
-  const handleSpotsChange = async (updated: Restaurant[], nextIdx: number) => {
-    setRestaurants(updated)
-    if (activeRoom) {
-      await updateRoom(activeRoom.roomCode, {
-        restaurants: updated,
-        currentFriendIndex: nextIdx,
-      })
-    }
+  const handleVote = (ticks: string[]) => {
+    const nextVotes = [...votes, ticks]
+    setVotes(nextVotes)
+    if (nextVotes.length < config.friends.length) return
+
+    // A clear winner goes straight to the receipt; a tie stays for the tie-breaker
+    const leaders = leadingSpots(tallyVotes(restaurants, config.friends, nextVotes))
+    if (leaders.length === 1) void finishRound(leaders[0])
   }
 
   const handleStartOver = async () => {
     setStep(1)
     setWinner(null)
     setRestaurants([])
+    setVotes([])
 
     if (activeRoom) {
       await updateRoom(activeRoom.roomCode, {
@@ -243,7 +243,7 @@ export const App: React.FC = () => {
         <div className="flex items-center justify-between mb-5 px-2">
           {[
             { num: 1, label: 'Cravings' },
-            { num: 2, label: 'Veto Arena' },
+            { num: 2, label: 'Vote' },
             { num: 3, label: 'Verdict' },
           ].map((item, idx) => {
             const isActive = step === item.num
@@ -299,15 +299,13 @@ export const App: React.FC = () => {
               isLoading={isLoading}
             />
           ) : step === 2 ? (
-            <Step2Arena
+            <Step2Vote
               restaurants={restaurants}
               friends={config.friends}
-              onFinishVerdict={handleFinishVerdict}
-              onSpotsChange={handleSpotsChange}
+              votes={votes}
+              onVote={handleVote}
+              onTieBroken={finishRound}
               onShowOthers={pool.length > 5 ? handleShowOthers : undefined}
-              currentFriendIndex={activeRoom?.currentFriendIndex ?? 0}
-              isMultiplayer={Boolean(activeRoom)}
-              currentUser={currentUser}
             />
           ) : step === 3 && winner ? (
             <Step3Receipt
@@ -315,6 +313,7 @@ export const App: React.FC = () => {
               allRestaurants={restaurants}
               location={config.location}
               friends={config.friends}
+              votes={votes}
               onStartOver={handleStartOver}
             />
           ) : null}

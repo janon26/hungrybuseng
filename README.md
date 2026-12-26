@@ -4,7 +4,7 @@ Being based in the Philippines for the past few years, I've learnt that **food**
 
 So I built something that gets you there quicker.
 
-**HungryBuseng** helps a group on one phone decide where to eat. It picks five random places nearby, everyone privately ticks the ones they'd eat at, and the most ticks wins.
+**HungryBuseng** helps a group on one phone decide where to eat. It picks ten random places nearby, everyone privately ticks the ones they'd eat at, and the most ticks wins.
 
 ## Features
 
@@ -12,7 +12,7 @@ So I built something that gets you there quicker.
 - Location search that forgives most typos, plus optional device location
 - Search within 1, 2 or 3 km
 - No fast food and cuisine filters
-- Five random places, one branch per chain, with a button for five others
+- Ten random places, one branch per chain, with a button for ten others
 - Pass-the-phone voting with a tie-breaker
 - Shareable final receipt and Google Maps links
 - Names, location and the current round are remembered on the phone

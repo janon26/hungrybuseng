@@ -1,7 +1,7 @@
 {
   "name": "HungryBuseng",
   "short_name": "HungryBuseng",
-  "description": "Pick five nearby places, pass the phone and vote.",
+  "description": "Pick ten nearby places, pass the phone and vote.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",

@@ -222,7 +222,7 @@ export const App: React.FC = () => {
                 votes={votes}
                 onVote={handleVote}
                 onTieBroken={finishRound}
-                onShowOthers={pool.length > 5 ? handleShowOthers : undefined}
+                onShowOthers={pool.length > restaurants.length ? handleShowOthers : undefined}
               />
             </>
           ) : step === 3 && winner ? (

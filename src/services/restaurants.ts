@@ -11,7 +11,7 @@ interface OverpassElement {
 }
 
 export const RADIUS_OPTIONS_KM = [1, 2, 3]
-const PICK_COUNT = 5
+const PICK_COUNT = 10
 const OVERPASS_URL = 'https://overpass-api.de/api/interpreter'
 const CACHE_KEY = 'hungrybuseng:places'
 const CACHE_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000
@@ -237,7 +237,7 @@ function shuffle<T>(items: T[]): T[] {
   return copy
 }
 
-/** Picks five at random, preferring places that haven't been shown yet. */
+/** Picks ten at random, preferring places that haven't been shown yet. */
 export function pickFive(pool: Restaurant[], seen: string[]): { picks: Restaurant[]; seen: string[] } {
   const fresh = shuffle(pool.filter((spot) => !seen.includes(spot.id)))
   if (fresh.length >= PICK_COUNT) {

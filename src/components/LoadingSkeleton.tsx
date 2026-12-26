@@ -36,7 +36,7 @@ export const LoadingSkeleton: React.FC = () => {
             "{LOADING_QUOTES[quoteIndex]}"
           </h2>
           <p className="text-xs text-slate-400 pt-1">
-            Picking 5 places nearby. A wider distance takes longer.
+            Picking 10 places nearby. A wider distance takes longer.
           </p>
         </div>
 

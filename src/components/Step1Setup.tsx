@@ -230,7 +230,7 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
         </h1>
         <p className="text-slate-400 text-sm max-w-md mx-auto">
           Wala nang magsasabi ng <span className="text-orange-400 font-semibold italic">"Kahit saan"</span>. Set
-          the area, get 5 random spots, then pass the phone and vote!
+          the area, get 10 random spots, then pass the phone and vote!
         </p>
       </div>
 
@@ -506,7 +506,7 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
           >
             <div className="relative flex items-center justify-center gap-2.5 rounded-[14px] bg-slate-900/40 px-6 py-4 text-white font-extrabold text-base transition-all group-hover:bg-transparent">
               <UtensilsCrossed className="w-5 h-5 group-hover:rotate-12 transition-transform" />
-              <span>Find 5 Spots 🍽️</span>
+              <span>Find 10 Spots 🍽️</span>
             </div>
           </button>
         </div>

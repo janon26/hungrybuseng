@@ -80,7 +80,7 @@ export const Step2Vote: React.FC<Step2VoteProps> = ({
 
   const showOthers = () => {
     if (!onShowOthers) return
-    if (turn > 0 && !window.confirm('Get 5 other places? The votes so far will be cleared.')) return
+    if (turn > 0 && !window.confirm('Get 10 other places? The votes so far will be cleared.')) return
     soundFX.playPop()
     onShowOthers()
   }
@@ -226,7 +226,7 @@ export const Step2Vote: React.FC<Step2VoteProps> = ({
           onClick={showOthers}
           className="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-bold text-slate-200"
         >
-          Show me 5 others
+          Show me 10 others
         </button>
       )}
     </div>

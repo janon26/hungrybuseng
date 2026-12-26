@@ -287,10 +287,6 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
   }
 
   const handleRemoveFriend = (nameToRemove: string) => {
-    if (config.friends.length <= 2) {
-      alert('You need at least 2 friends for the consensus veto round!')
-      return
-    }
     soundFX.playPop()
     onChangeConfig({
       ...config,

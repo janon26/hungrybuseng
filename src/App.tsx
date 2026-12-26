@@ -6,6 +6,7 @@ import { LoadingSkeleton } from './components/LoadingSkeleton'
 import { MultiplayerModal } from './components/MultiplayerModal'
 import type { CravingConfig, Restaurant } from './types'
 import { fetchRestaurants } from './services/restaurants'
+import { loadConfig, saveConfig } from './services/storage'
 import {
   subscribeToRoom,
   updateRoom,
@@ -26,7 +27,7 @@ const INITIAL_CONFIG: CravingConfig = {
 
 export const App: React.FC = () => {
   const [step, setStep] = useState<1 | 2 | 3>(1)
-  const [config, setConfig] = useState<CravingConfig>(INITIAL_CONFIG)
+  const [config, setConfig] = useState<CravingConfig>(() => loadConfig(INITIAL_CONFIG))
   const [isLoading, setIsLoading] = useState(false)
   const [restaurants, setRestaurants] = useState<Restaurant[]>([])
   const [winner, setWinner] = useState<Restaurant | null>(null)
@@ -36,6 +37,11 @@ export const App: React.FC = () => {
   const [isMultiplayerOpen, setIsMultiplayerOpen] = useState(false)
   const [activeRoom, setActiveRoom] = useState<RoomState | null>(null)
   const [currentUser, setCurrentUser] = useState<string>('')
+
+  // Remember names and location on this phone
+  useEffect(() => {
+    saveConfig(config)
+  }, [config])
 
   // Auto-detect ?room=HB-XXXX on page load
   useEffect(() => {

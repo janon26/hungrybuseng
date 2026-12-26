@@ -20,6 +20,13 @@ const QUICK_HUBS = [
   { label: 'Tomas Morato, QC', lat: 14.6352, lng: 121.0355 },
   { label: 'Maginhawa, QC', lat: 14.6396, lng: 121.0613 },
   { label: 'Greenhills, San Juan', lat: 14.6018, lng: 121.0468 },
+  { label: 'Sampaloc, Manila', lat: 14.61, lng: 120.989 },
+  { label: 'Taft Avenue, Manila', lat: 14.5649, lng: 120.9931 },
+  { label: 'Binondo, Manila', lat: 14.5999, lng: 120.9745 },
+  { label: 'Cubao, QC', lat: 14.6205, lng: 121.053 },
+  { label: 'Kapitolyo, Pasig', lat: 14.572, lng: 121.06 },
+  { label: 'Ortigas Center, Pasig', lat: 14.586, lng: 121.0605 },
+  { label: 'Alabang, Muntinlupa', lat: 14.4236, lng: 121.03 },
 ]
 
 const AVATAR_COLORS = [
@@ -317,7 +324,7 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
           )}
 
           {/* Quick Hub Chips */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-1 no-scrollbar text-[11px]">
+          <div className="flex flex-wrap items-center gap-1.5 pb-1 pt-1 text-[11px]">
             <span className="text-slate-400 shrink-0 font-medium mr-1">Popular:</span>
             {QUICK_HUBS.map((hub) => (
               <button

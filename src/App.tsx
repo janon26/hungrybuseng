@@ -6,14 +6,14 @@ import { LoadingSkeleton } from './components/LoadingSkeleton'
 import { MultiplayerModal } from './components/MultiplayerModal'
 import type { CravingConfig, Restaurant } from './types'
 import { findRestaurants, pickFive } from './services/restaurants'
-import { loadConfig, saveConfig } from './services/storage'
+import { loadConfig, loadRound, saveConfig, saveRound } from './services/storage'
 import { leadingSpots, tallyVotes } from './utils/votes'
 import {
   subscribeToRoom,
   updateRoom,
   type RoomState,
 } from './services/firebase'
-import { Utensils, AlertTriangle, X, Users, Radio } from 'lucide-react'
+import { Utensils, AlertTriangle, X, Users, Radio, ArrowLeft } from 'lucide-react'
 
 // Multiplayer is paused while single-phone use is the priority.
 const MULTIPLAYER_ENABLED: boolean = false
@@ -28,14 +28,16 @@ const INITIAL_CONFIG: CravingConfig = {
 }
 
 export const App: React.FC = () => {
-  const [step, setStep] = useState<1 | 2 | 3>(1)
+  // A reload mid-round picks up where it left off
+  const [savedRound] = useState(loadRound)
+  const [step, setStep] = useState<1 | 2 | 3>(savedRound?.step ?? 1)
   const [config, setConfig] = useState<CravingConfig>(() => loadConfig(INITIAL_CONFIG))
   const [isLoading, setIsLoading] = useState(false)
-  const [restaurants, setRestaurants] = useState<Restaurant[]>([])
-  const [pool, setPool] = useState<Restaurant[]>([])
-  const [seenIds, setSeenIds] = useState<string[]>([])
-  const [winner, setWinner] = useState<Restaurant | null>(null)
-  const [votes, setVotes] = useState<string[][]>([])
+  const [restaurants, setRestaurants] = useState<Restaurant[]>(savedRound?.restaurants ?? [])
+  const [pool, setPool] = useState<Restaurant[]>(savedRound?.pool ?? [])
+  const [seenIds, setSeenIds] = useState<string[]>(savedRound?.seenIds ?? [])
+  const [winner, setWinner] = useState<Restaurant | null>(savedRound?.winner ?? null)
+  const [votes, setVotes] = useState<string[][]>(savedRound?.votes ?? [])
   const [notice, setNotice] = useState<string | null>(null)
   const [searchError, setSearchError] = useState<string | null>(null)
 
@@ -53,6 +55,10 @@ export const App: React.FC = () => {
   useEffect(() => {
     saveConfig(config)
   }, [config])
+
+  useEffect(() => {
+    saveRound(step === 1 ? null : { step, restaurants, pool, seenIds, votes, winner })
+  }, [step, restaurants, pool, seenIds, votes, winner])
 
   // Auto-detect ?room=HB-XXXX on page load
   useEffect(() => {
@@ -158,6 +164,12 @@ export const App: React.FC = () => {
         currentFriendIndex: 0,
       })
     }
+  }
+
+  const handleBack = () => {
+    if (votes.length > 0 && !window.confirm('Go back to setup? The votes so far will be cleared.')) return
+    setNotice(null)
+    void handleStartOver()
   }
 
   const handleRoomJoined = (room: RoomState, myName: string) => {
@@ -303,14 +315,24 @@ export const App: React.FC = () => {
               isLoading={isLoading}
             />
           ) : step === 2 ? (
-            <Step2Vote
-              restaurants={restaurants}
-              friends={config.friends}
-              votes={votes}
-              onVote={handleVote}
-              onTieBroken={finishRound}
-              onShowOthers={pool.length > 5 ? handleShowOthers : undefined}
-            />
+            <>
+              <button
+                type="button"
+                onClick={handleBack}
+                className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-slate-200"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Back to setup
+              </button>
+              <Step2Vote
+                restaurants={restaurants}
+                friends={config.friends}
+                votes={votes}
+                onVote={handleVote}
+                onTieBroken={finishRound}
+                onShowOthers={pool.length > 5 ? handleShowOthers : undefined}
+              />
+            </>
           ) : step === 3 && winner ? (
             <Step3Receipt
               winner={winner}

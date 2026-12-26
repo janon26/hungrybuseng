@@ -258,7 +258,7 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
                 if (e.key === 'Escape') closeResults()
               }}
               placeholder="e.g. Maginhawa or SM Megamall"
-              className="min-w-0 flex-1 bg-slate-900/90 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors shadow-inner"
+              className="min-w-0 flex-1 bg-slate-900/90 border border-slate-700 rounded-xl px-4 py-3 text-base text-slate-100 placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors shadow-inner"
             />
 
             <button
@@ -462,7 +462,7 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
               value={newFriendName}
               onChange={(e) => setNewFriendName(e.target.value)}
               placeholder="Enter a barkada member name..."
-              className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-orange-500"
+              className="min-w-0 flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-base text-slate-200 placeholder-slate-500 focus:outline-none focus:border-orange-500"
             />
             <button
               type="submit"

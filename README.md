@@ -16,6 +16,7 @@ So I built something that gets you there quicker.
 - Pass-the-phone voting with a tie-breaker
 - Shareable final receipt and Google Maps links
 - Names, location and the current round are remembered on the phone
+- Search results are saved for a week, so repeat searches are instant
 
 ## Getting started
 

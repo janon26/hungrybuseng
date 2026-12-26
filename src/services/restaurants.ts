@@ -1,4 +1,5 @@
 import type { CravingConfig, Restaurant } from '../types'
+import { readJson, writeJson } from './storage'
 
 interface OverpassElement {
   id: number
@@ -12,6 +13,9 @@ interface OverpassElement {
 export const RADIUS_OPTIONS_KM = [1, 2, 3]
 const PICK_COUNT = 5
 const OVERPASS_URL = 'https://overpass-api.de/api/interpreter'
+const CACHE_KEY = 'hungrybuseng:places'
+const CACHE_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000
+const CACHED_SEARCHES = 6
 
 // Matched against the map's "cuisine" tag
 export const CUISINE_CHOICES = [
@@ -90,14 +94,51 @@ async function requestOverpass(query: string): Promise<OverpassElement[]> {
   return data.elements || []
 }
 
+interface CachedSearch {
+  key: string
+  savedAt: number
+  elements: OverpassElement[]
+}
+
+function readCache(): CachedSearch[] {
+  const saved = readJson(CACHE_KEY)
+  return Array.isArray(saved) ? saved.filter((entry) => Array.isArray(entry?.elements)) : []
+}
+
+/** Only what the app reads, so that several searches fit in the phone's storage. */
+function compact({ id, type, lat, lon, center, tags = {} }: OverpassElement): OverpassElement {
+  const { name, amenity, cuisine, brand } = tags
+  return {
+    id,
+    type,
+    lat: lat ?? center?.lat,
+    lon: lon ?? center?.lon,
+    tags: JSON.parse(JSON.stringify({ name, amenity, cuisine, brand })),
+  }
+}
+
 async function fetchNearby(lat: number, lon: number, radiusKm: number): Promise<OverpassElement[]> {
+  // Three decimals is about 100 m, so GPS jitter still finds the saved search
+  const key = `${lat.toFixed(3)},${lon.toFixed(3)},${radiusKm}`
+  const cache = readCache()
+  const saved = cache.find((entry) => entry.key === key)
+  if (saved && Date.now() - saved.savedAt < CACHE_LIFETIME_MS) return saved.elements
+
   const query = `[out:json][timeout:25];
 nwr["amenity"~"^(restaurant|cafe|fast_food)$"]["name"](around:${radiusKm * 1000},${lat},${lon});
 out center tags;`
 
   try {
-    return await requestOverpass(query).catch(() => requestOverpass(query))
+    const found = await requestOverpass(query).catch(() => requestOverpass(query))
+    const elements = found.map(compact)
+    if (elements.length > 0) {
+      const others = cache.filter((entry) => entry.key !== key)
+      writeJson(CACHE_KEY, [{ key, savedAt: Date.now(), elements }, ...others].slice(0, CACHED_SEARCHES))
+    }
+    return elements
   } catch {
+    // Old results are better than none
+    if (saved) return saved.elements
     throw new Error('Couldn’t load places because the map server is busy. Please try again.')
   }
 }

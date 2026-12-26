@@ -5,7 +5,8 @@ export interface Restaurant {
   cuisine: string
   distanceKm: number
   distanceNote: string
-  mapsSearchQuery: string
+  lat: number
+  lon: number
 }
 
 export interface CravingConfig {

@@ -131,7 +131,8 @@ function toRestaurant(
     cuisine,
     distanceKm,
     distanceNote: formatDistance(distanceKm),
-    mapsSearchQuery: `${name} ${config.location}`,
+    lat,
+    lon,
   }
 }
 

@@ -3,20 +3,11 @@ import { Step1Setup } from './components/Step1Setup'
 import { Step2Vote } from './components/Step2Vote'
 import { Step3Receipt } from './components/Step3Receipt'
 import { LoadingSkeleton } from './components/LoadingSkeleton'
-import { MultiplayerModal } from './components/MultiplayerModal'
 import type { CravingConfig, Restaurant } from './types'
 import { findRestaurants, pickFive } from './services/restaurants'
 import { loadConfig, loadRound, saveConfig, saveRound } from './services/storage'
 import { leadingSpots, tallyVotes } from './utils/votes'
-import {
-  subscribeToRoom,
-  updateRoom,
-  type RoomState,
-} from './services/firebase'
-import { Utensils, AlertTriangle, X, Users, Radio, ArrowLeft } from 'lucide-react'
-
-// Multiplayer is paused while single-phone use is the priority.
-const MULTIPLAYER_ENABLED: boolean = false
+import { Utensils, AlertTriangle, X, ArrowLeft } from 'lucide-react'
 
 const INITIAL_CONFIG: CravingConfig = {
   location: 'Katipunan, Quezon City',
@@ -41,11 +32,6 @@ export const App: React.FC = () => {
   const [notice, setNotice] = useState<string | null>(null)
   const [searchError, setSearchError] = useState<string | null>(null)
 
-  // Multiplayer & Room State
-  const [isMultiplayerOpen, setIsMultiplayerOpen] = useState(false)
-  const [activeRoom, setActiveRoom] = useState<RoomState | null>(null)
-  const [currentUser, setCurrentUser] = useState<string>('')
-
   // Each step starts at the top of the page
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -59,34 +45,6 @@ export const App: React.FC = () => {
   useEffect(() => {
     saveRound(step === 1 ? null : { step, restaurants, pool, seenIds, votes, winner })
   }, [step, restaurants, pool, seenIds, votes, winner])
-
-  // Auto-detect ?room=HB-XXXX on page load
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    const roomParam = params.get('room')
-    if (MULTIPLAYER_ENABLED && roomParam) {
-      setIsMultiplayerOpen(true)
-    }
-  }, [])
-
-  // Subscribe to real-time room updates via Firebase RTDB
-  useEffect(() => {
-    if (!activeRoom?.roomCode) return
-
-    const unsubscribe = subscribeToRoom(activeRoom.roomCode, (syncedState) => {
-      setActiveRoom(syncedState)
-      setStep(syncedState.step)
-      setRestaurants(syncedState.restaurants || [])
-      setWinner(syncedState.winner || null)
-      if (syncedState.config) {
-        setConfig(syncedState.config)
-      }
-    })
-
-    return () => {
-      unsubscribe()
-    }
-  }, [activeRoom?.roomCode])
 
   const handleFetchSpots = async () => {
     if (config.friends.length < 2) {
@@ -107,15 +65,6 @@ export const App: React.FC = () => {
       setVotes([])
       setNotice(result.notice ?? null)
       setStep(2)
-
-      // Sync to room if active
-      if (activeRoom) {
-        await updateRoom(activeRoom.roomCode, {
-          restaurants: picks,
-          step: 2,
-          currentFriendIndex: 0,
-        })
-      }
     } catch (err) {
       setSearchError(err instanceof Error ? err.message : 'Couldn’t load places. Please try again.')
     } finally {
@@ -131,13 +80,9 @@ export const App: React.FC = () => {
     window.scrollTo(0, 0)
   }
 
-  const finishRound = async (finalWinner: Restaurant) => {
+  const finishRound = (finalWinner: Restaurant) => {
     setWinner(finalWinner)
     setStep(3)
-
-    if (activeRoom) {
-      await updateRoom(activeRoom.roomCode, { winner: finalWinner, restaurants, step: 3 })
-    }
   }
 
   const handleVote = (ticks: string[]) => {
@@ -147,52 +92,20 @@ export const App: React.FC = () => {
 
     // A clear winner goes straight to the receipt; a tie stays for the tie-breaker
     const leaders = leadingSpots(tallyVotes(restaurants, config.friends, nextVotes))
-    if (leaders.length === 1) void finishRound(leaders[0])
+    if (leaders.length === 1) finishRound(leaders[0])
   }
 
-  const handleStartOver = async () => {
+  const handleStartOver = () => {
     setStep(1)
     setWinner(null)
     setRestaurants([])
     setVotes([])
-
-    if (activeRoom) {
-      await updateRoom(activeRoom.roomCode, {
-        step: 1,
-        winner: null,
-        restaurants: [],
-        currentFriendIndex: 0,
-      })
-    }
   }
 
   const handleBack = () => {
     if (votes.length > 0 && !window.confirm('Go back to setup? The votes so far will be cleared.')) return
     setNotice(null)
-    void handleStartOver()
-  }
-
-  const handleRoomJoined = (room: RoomState, myName: string) => {
-    setActiveRoom(room)
-    setCurrentUser(myName)
-    setStep(room.step)
-    if (room.restaurants?.length) {
-      setRestaurants(room.restaurants)
-    }
-    if (room.winner) {
-      setWinner(room.winner)
-    }
-    if (room.config) {
-      setConfig(room.config)
-    }
-  }
-
-  const handleLeaveRoom = () => {
-    setActiveRoom(null)
-    // Clean up query param from URL without reload
-    const url = new URL(window.location.href)
-    url.searchParams.delete('room')
-    window.history.replaceState({}, '', url.toString())
+    handleStartOver()
   }
 
   return (
@@ -211,44 +124,6 @@ export const App: React.FC = () => {
               className="text-amber-400 hover:text-amber-200"
             >
               <X className="w-4 h-4" />
-            </button>
-          </div>
-        )}
-
-        {/* Room Sync Pill Bar */}
-        {MULTIPLAYER_ENABLED && (
-          <div className="mb-4 flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-xl px-3.5 py-2 text-xs">
-            <div className="flex items-center gap-2 min-w-0">
-              {activeRoom ? (
-                <>
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-                  <span className="font-bold text-white truncate">
-                    Room: <span className="font-mono text-orange-400">{activeRoom.roomCode}</span>
-                  </span>
-                  <span className="text-[11px] text-slate-400 hidden sm:inline">
-                    ({activeRoom.participants.length} connected)
-                  </span>
-                </>
-              ) : (
-                <>
-                  <Radio className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span className="text-slate-400 truncate">
-                    Solo / Pass-the-Phone Mode
-                  </span>
-                </>
-              )}
-            </div>
-
-            <button
-              onClick={() => setIsMultiplayerOpen(true)}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-bold text-[11px] transition-all shrink-0 ${
-                activeRoom
-                  ? 'bg-orange-500/20 text-orange-300 border border-orange-500/40 hover:bg-orange-500/30'
-                  : 'bg-slate-800 text-slate-300 border border-slate-700 hover:text-white hover:bg-slate-700'
-              }`}
-            >
-              <Users className="w-3 h-3 text-orange-400" />
-              <span>{activeRoom ? 'Invite Friends' : 'Multiplayer Room'}</span>
             </button>
           </div>
         )}
@@ -306,9 +181,6 @@ export const App: React.FC = () => {
               onChangeConfig={(newCfg) => {
                 setConfig(newCfg)
                 setSearchError(null)
-                if (activeRoom) {
-                  updateRoom(activeRoom.roomCode, { config: newCfg })
-                }
               }}
               onSubmit={handleFetchSpots}
               error={searchError}
@@ -357,19 +229,6 @@ export const App: React.FC = () => {
           </p>
         </footer>
       </main>
-
-      {/* Multiplayer Room Modal */}
-      {MULTIPLAYER_ENABLED && (
-        <MultiplayerModal
-          isOpen={isMultiplayerOpen}
-          onClose={() => setIsMultiplayerOpen(false)}
-          currentConfig={config}
-          activeRoom={activeRoom}
-          onRoomJoined={handleRoomJoined}
-          onLeaveRoom={handleLeaveRoom}
-          currentUser={currentUser}
-        />
-      )}
     </div>
   )
 }

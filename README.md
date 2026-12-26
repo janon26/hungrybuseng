@@ -26,7 +26,7 @@ npm run dev
 
 Location search uses [Photon](https://photon.komoot.io) and restaurant data comes from the Overpass API, both built on OpenStreetMap. These public services have usage limits and no uptime guarantee, so respect their usage policies and attribution requirements.
 
-Multiplayer rooms across several phones are switched off for now. The code is still in the repository, behind `MULTIPLAYER_ENABLED` in `src/App.tsx`, and needs rework for voting before it is turned back on. The variables in `.env.example` are only used by it.
+Multiplayer rooms across several phones are switched off for now. `MultiplayerModal.tsx` and `services/firebase.ts` are still in the repository but not connected to the app, and need rework for voting before they are. The variables in `.env.example` are only used by it.
 
 ## Tech stack
 

@@ -2,12 +2,10 @@ import React, { useEffect, useState } from 'react'
 import { Sparkles, Utensils } from 'lucide-react'
 
 const LOADING_QUOTES = [
-  'Bumabasa ng reviews sa area mo...',
-  'Pinag-aawayan pa kung may unli-rice at masarap na sabaw...',
-  'Checking if your favorite spot is still open...',
-  'Naghahanap ng aircon para sa maiinitin mong kaibigan...',
-  'Sinusukat kung pasok sa budget bago magbayaran...',
-  'Filtering out the indecisive "Kahit saan" answers...',
+  'Hinahanap ang mga kainan sa area mo...',
+  'Shuffling the choices para walang daya...',
+  'Sandali lang, huwag munang magalit ang tiyan...',
+  'Walang "Kahit saan" dito...',
 ]
 
 export const LoadingSkeleton: React.FC = () => {
@@ -32,13 +30,13 @@ export const LoadingSkeleton: React.FC = () => {
 
         <div className="relative">
           <div className="inline-flex items-center gap-1.5 text-xs font-bold text-orange-400 uppercase tracking-widest mb-1">
-            <Sparkles className="w-3.5 h-3.5" /> Cooking up Recommendations
+            <Sparkles className="w-3.5 h-3.5" /> Looking for places
           </div>
           <h2 className="text-lg font-bold text-white transition-all duration-300 min-h-[1.75rem] flex items-center justify-center">
             "{LOADING_QUOTES[quoteIndex]}"
           </h2>
           <p className="text-xs text-slate-400 pt-1">
-            Finding 5 real restaurants matching your exact barkada criteria...
+            Picking 5 places nearby. A wider distance takes longer.
           </p>
         </div>
 

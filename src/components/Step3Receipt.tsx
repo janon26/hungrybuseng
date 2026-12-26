@@ -24,6 +24,7 @@ export const Step3Receipt: React.FC<Step3ReceiptProps> = ({
   onStartOver,
 }) => {
   const [copied, setCopied] = useState(false)
+  const [year] = useState(() => new Date().getFullYear())
   const [currentTimestamp] = useState(() => {
     return new Date().toLocaleString('en-PH', {
       dateStyle: 'medium',
@@ -105,7 +106,7 @@ ${voteText}
       {/* Celebratory Banner */}
       <div className="text-center space-y-1.5 pt-1">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold uppercase tracking-wider">
-          <Trophy className="w-3.5 h-3.5" /> Consensus Reached!
+          <Trophy className="w-3.5 h-3.5" /> We have a winner!
         </div>
         <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
           May Nanalo Na, Gutom Na! 🎉
@@ -136,7 +137,7 @@ ${voteText}
               *** OFFICIAL BARKADA RESOLUTION ***
             </div>
             <div className="text-[11px] font-semibold text-slate-700 uppercase">
-              HungryBuseng Decider Act 2026
+              HungryBuseng Decider Act {year}
             </div>
             <div className="text-[10px] text-slate-600">
               {currentTimestamp}
@@ -156,7 +157,7 @@ ${voteText}
           <div className="text-center py-2 space-y-2">
             <div className="inline-flex items-center gap-1 text-[11px] font-bold text-orange-700 uppercase tracking-widest">
               <Flame className="w-3.5 h-3.5 fill-orange-600 text-orange-600" />
-              <span>THE CONSENSUS WINNER</span>
+              <span>THE WINNER</span>
               <Flame className="w-3.5 h-3.5 fill-orange-600 text-orange-600" />
             </div>
 
@@ -230,7 +231,7 @@ ${voteText}
                 )}
               </div>
               <div className="text-[9px] tracking-widest text-slate-600">
-                #HB-2026-CONSENSUS-VERIFIED
+                #HB-{year}-VOTE-VERIFIED
               </div>
             </div>
           </div>

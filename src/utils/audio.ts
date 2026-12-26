@@ -40,31 +40,6 @@ class SoundFX {
     }
   }
 
-  playVeto(): void {
-    const ctx = this.getContext()
-    if (!ctx) return
-    try {
-      const now = ctx.currentTime
-      // Thump / stamp impact
-      const osc = ctx.createOscillator()
-      const gain = ctx.createGain()
-      osc.type = 'triangle'
-      osc.frequency.setValueAtTime(150, now)
-      osc.frequency.exponentialRampToValueAtTime(40, now + 0.15)
-
-      gain.gain.setValueAtTime(0.3, now)
-      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15)
-
-      osc.connect(gain)
-      gain.connect(ctx.destination)
-
-      osc.start(now)
-      osc.stop(now + 0.15)
-    } catch {
-      // ignore
-    }
-  }
-
   playTick(): void {
     const ctx = this.getContext()
     if (!ctx) return

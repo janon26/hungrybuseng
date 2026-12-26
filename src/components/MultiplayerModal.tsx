@@ -126,7 +126,7 @@ export const MultiplayerModal: React.FC<MultiplayerModalProps> = ({
                   {activeRoom.roomCode}
                 </div>
                 <p className="text-xs text-slate-400">
-                  Share this link or QR code with friends so they can veto on their phones!
+                  Share this link or QR code with friends so they can vote on their phones!
                 </p>
               </div>
 

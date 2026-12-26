@@ -223,14 +223,14 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
       {/* Hero Title */}
       <div className="text-center pt-2 space-y-2">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/10 border border-orange-500/20 text-orange-400 text-xs font-semibold uppercase tracking-wider">
-          <Sparkles className="w-3.5 h-3.5" /> Barkada Food Consensus
+          <Sparkles className="w-3.5 h-3.5" /> Barkada Food Vote
         </div>
         <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
           HungryBuseng
         </h1>
         <p className="text-slate-400 text-sm max-w-md mx-auto">
           Wala nang magsasabi ng <span className="text-orange-400 font-semibold italic">"Kahit saan"</span>. Set
-          your craving, let smart recommendations pick 5 spots, and veto hanggang isa na lang matira!
+          the area, get 5 random spots, then pass the phone and vote!
         </p>
       </div>
 
@@ -415,7 +415,7 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
           )}
         </div>
 
-        {/* Section 5: Barkada Members for Veto Round */}
+        {/* Section 5: Barkada Members */}
         <div className="space-y-2.5 pt-2 border-t border-slate-700/60">
           <div className="flex items-center justify-between">
             <label className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">

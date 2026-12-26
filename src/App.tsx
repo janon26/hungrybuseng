@@ -350,7 +350,7 @@ export const App: React.FC = () => {
           <div className="flex items-center justify-center gap-1.5 font-medium">
             <Utensils className="w-3.5 h-3.5 text-orange-400" />
             <span className="text-slate-400 font-semibold">HungryBuseng</span>
-            <span>— Powered by smart recommendations</span>
+            <span>— Places from OpenStreetMap</span>
           </div>
           <p className="text-[11px] text-slate-600 mt-1">
             Built for indecisive barkadas everywhere. No more "Kahit saan".

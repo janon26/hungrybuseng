@@ -4,17 +4,18 @@ Being based in the Philippines for the past few years, I've learnt that **food**
 
 So I built something that gets you there quicker.
 
-**HungryBuseng** helps groups find real nearby dining spots tailored to their location, budget, vibe, and cravings, then puts them into a high-stakes, turn-based **Veto Arena** until only 1 consensus winner remains.
+**HungryBuseng** helps a group on one phone decide where to eat. It picks five random places nearby, everyone privately ticks the ones they'd eat at, and the most ticks wins.
 
 ## Features
 
 - Free restaurant discovery with no API key
-- Location search and optional device location
-- Budget, filter, and craving preferences
-- Solo pass-the-phone mode
-- Optional Firebase multiplayer rooms
-- Five restaurant candidates with Google Maps search links
-- Turn-based veto arena and shareable final receipt
+- Location search that forgives most typos, plus optional device location
+- Search within 1, 2 or 3 km
+- No fast food and cuisine filters
+- Five random places, one branch per chain, with a button for five others
+- Pass-the-phone voting with a tie-breaker
+- Shareable final receipt and Google Maps links
+- Names, location and the current round are remembered on the phone
 
 ## Getting started
 
@@ -23,15 +24,14 @@ npm install
 npm run dev
 ```
 
-Restaurant discovery uses OpenStreetMap Nominatim for geocoding and Overpass for nearby restaurant data. These public services have usage limits, so production deployments should respect their usage policies and attribution requirements.
+Location search uses [Photon](https://photon.komoot.io) and restaurant data comes from the Overpass API, both built on OpenStreetMap. These public services have usage limits and no uptime guarantee, so respect their usage policies and attribution requirements.
 
-Firebase environment variables in `.env.example` are optional and only needed for cross-device multiplayer sync.
+Multiplayer rooms across several phones are switched off for now. The code is still in the repository, behind `MULTIPLAYER_ENABLED` in `src/App.tsx`, and needs rework for voting before it is turned back on. The variables in `.env.example` are only used by it.
 
 ## Tech stack
 
 - React + TypeScript + Vite
 - Tailwind CSS
-- OpenStreetMap Nominatim + Overpass
-- Firebase Realtime Database (optional)
-- Web BroadcastChannel API
+- OpenStreetMap data via Photon and Overpass
+- Firebase Realtime Database (multiplayer, currently off)
 - Lucide React, Canvas Confetti, and qrcode.react

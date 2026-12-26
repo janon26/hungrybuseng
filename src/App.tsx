@@ -19,6 +19,7 @@ const MULTIPLAYER_ENABLED: boolean = false
 
 const INITIAL_CONFIG: CravingConfig = {
   location: 'Katipunan, Quezon City',
+  coordinates: { lat: 14.6394, lng: 121.0742 },
   budget: 'sakto',
   filters: ['Must Have Rice', 'Aircon Needed'],
   customCraving: '',

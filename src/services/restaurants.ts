@@ -1,11 +1,5 @@
 import type { CravingConfig, Restaurant } from '../types'
 
-interface GeocodingResult {
-  lat: string
-  lon: string
-  display_name: string
-}
-
 interface OverpassElement {
   id: number
   type: 'node' | 'way' | 'relation'
@@ -15,7 +9,6 @@ interface OverpassElement {
   tags?: Record<string, string>
 }
 
-const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search'
 const OVERPASS_URL = 'https://overpass-api.de/api/interpreter'
 
 const PRICE_BY_BUDGET: Record<CravingConfig['budget'], string> = {
@@ -52,28 +45,6 @@ function getElementCoordinates(element: OverpassElement): { lat: number; lon: nu
   const lat = element.lat ?? element.center?.lat
   const lon = element.lon ?? element.center?.lon
   return typeof lat === 'number' && typeof lon === 'number' ? { lat, lon } : null
-}
-
-async function geocodeLocation(location: string): Promise<{ lat: number; lon: number; label: string }> {
-  const params = new URLSearchParams({
-    format: 'jsonv2',
-    limit: '1',
-    q: location,
-  })
-  const response = await fetch(`${NOMINATIM_URL}?${params.toString()}`, {
-    headers: { 'Accept-Language': 'en' },
-  })
-  if (!response.ok) throw new Error('Location lookup is temporarily unavailable.')
-
-  const results = (await response.json()) as GeocodingResult[]
-  const first = results[0]
-  if (!first) throw new Error(`Could not find a map location for “${location}”.`)
-
-  return {
-    lat: Number(first.lat),
-    lon: Number(first.lon),
-    label: first.display_name,
-  }
 }
 
 async function fetchNearbyRestaurants(lat: number, lon: number): Promise<OverpassElement[]> {
@@ -141,9 +112,8 @@ function toRestaurant(
 export async function fetchRestaurants(
   config: CravingConfig
 ): Promise<{ spots: Restaurant[]; errorNotice?: string }> {
-  const center = config.coordinates
-    ? { lat: config.coordinates.lat, lon: config.coordinates.lng }
-    : await geocodeLocation(config.location)
+  if (!config.coordinates) throw new Error('Pick a location first.')
+  const center = { lat: config.coordinates.lat, lon: config.coordinates.lng }
   const elements = await fetchNearbyRestaurants(center.lat, center.lon)
   const spots = elements
     .map((element) => toRestaurant(element, config, center))

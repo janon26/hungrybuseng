@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react'
-import { MapPin, Navigation, Users, Plus, X, UtensilsCrossed, Sparkles, Loader2 } from 'lucide-react'
+import React, { useRef, useState } from 'react'
+import { MapPin, Navigation, Users, Plus, X, UtensilsCrossed, Sparkles, Loader2, Search } from 'lucide-react'
 import type { CravingConfig, BudgetTier, BudgetOption } from '../types'
 import { soundFX } from '../utils/audio'
+import { describeCoordinates, searchLocations, type LocationResult } from '../services/location'
 
 interface Step1SetupProps {
   config: CravingConfig
@@ -44,12 +45,12 @@ const FILTER_CHIPS = [
 ]
 
 const QUICK_HUBS = [
-  'Katipunan, Quezon City',
-  'BGC, Taguig',
-  'Poblacion, Makati',
-  'Tomas Morato, QC',
-  'Maginhawa, QC',
-  'Greenhills, San Juan',
+  { label: 'Katipunan, Quezon City', lat: 14.6394, lng: 121.0742 },
+  { label: 'BGC, Taguig', lat: 14.5512, lng: 121.0493 },
+  { label: 'Poblacion, Makati', lat: 14.5662, lng: 121.0314 },
+  { label: 'Tomas Morato, QC', lat: 14.6352, lng: 121.0355 },
+  { label: 'Maginhawa, QC', lat: 14.6396, lng: 121.0613 },
+  { label: 'Greenhills, San Juan', lat: 14.6018, lng: 121.0468 },
 ]
 
 const SUGGESTED_CRAVINGS = [
@@ -68,12 +69,6 @@ const AVATAR_COLORS = [
   'bg-cyan-500 text-white',
 ]
 
-interface LocationSuggestion {
-  display_name: string
-  lat: string
-  lon: string
-}
-
 export const Step1Setup: React.FC<Step1SetupProps> = ({
   config,
   onChangeConfig,
@@ -83,61 +78,55 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
   const [newFriendName, setNewFriendName] = useState('')
   const [isLocating, setIsLocating] = useState(false)
   const [locationNotice, setLocationNotice] = useState<string | null>(null)
-  const [locationSuggestions, setLocationSuggestions] = useState<LocationSuggestion[]>([])
-  const [isSearchingLocation, setIsSearchingLocation] = useState(false)
-  const [locationSearchMessage, setLocationSearchMessage] = useState<string | null>(null)
-  const skipNextLocationSearch = useRef(false)
+  const [results, setResults] = useState<LocationResult[]>([])
+  const [isSearching, setIsSearching] = useState(false)
+  // Each new search or edit makes older responses stale
+  const searchId = useRef(0)
 
-  useEffect(() => {
-    if (skipNextLocationSearch.current) {
-      skipNextLocationSearch.current = false
-      return
-    }
+  const closeResults = () => {
+    searchId.current++
+    setResults([])
+    setIsSearching(false)
+  }
 
+  const chooseLocation = (place: LocationResult) => {
+    closeResults()
+    setLocationNotice(null)
+    onChangeConfig({
+      ...config,
+      location: place.label,
+      coordinates: { lat: place.lat, lng: place.lng, areaName: place.label },
+    })
+  }
+
+  const handleSearch = async () => {
     const query = config.location.trim()
     if (query.length < 2) {
-      setLocationSuggestions([])
-      setLocationSearchMessage(null)
-      setIsSearchingLocation(false)
+      setLocationNotice('Type a place to search for.')
       return
     }
 
-    const controller = new AbortController()
-    const timer = window.setTimeout(async () => {
-      setIsSearchingLocation(true)
-      setLocationSearchMessage(null)
-      try {
-        const params = new URLSearchParams({
-          format: 'jsonv2',
-          addressdetails: '1',
-          limit: '6',
-          q: query.toLowerCase(),
-        })
-        const response = await fetch(
-          `https://nominatim.openstreetmap.org/search?${params.toString()}`,
-          { headers: { 'Accept-Language': 'en' }, signal: controller.signal }
-        )
-        if (!response.ok) throw new Error('Location search failed')
-        const results = (await response.json()) as LocationSuggestion[]
-        setLocationSuggestions(results)
-        setLocationSearchMessage(results.length === 0 ? 'No matching locations found.' : null)
-      } catch (error) {
-        if ((error as Error).name !== 'AbortError') {
-          setLocationSuggestions([])
-          setLocationSearchMessage('Location suggestions are temporarily unavailable.')
-        }
-      } finally {
-        if (!controller.signal.aborted) setIsSearchingLocation(false)
-      }
-    }, 350)
-
-    return () => {
-      window.clearTimeout(timer)
-      controller.abort()
+    closeResults()
+    const id = searchId.current
+    setIsSearching(true)
+    setLocationNotice(null)
+    try {
+      const found = await searchLocations(query)
+      if (id !== searchId.current) return
+      setResults(found)
+      setLocationNotice(
+        found.length ? 'Tap the right place below.' : 'No match found. Check the spelling or tap a popular area.'
+      )
+    } catch {
+      if (id !== searchId.current) return
+      setLocationNotice('Location search is unavailable right now. Try again, or tap a popular area.')
+    } finally {
+      if (id === searchId.current) setIsSearching(false)
     }
-  }, [config.location])
+  }
 
   const handleLocationChange = (val: string) => {
+    closeResults()
     setLocationNotice(null)
     onChangeConfig({
       ...config,
@@ -146,19 +135,15 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
     })
   }
 
-  const handleSelectLocation = (suggestion: LocationSuggestion) => {
-    const latitude = Number(suggestion.lat)
-    const longitude = Number(suggestion.lon)
-    onChangeConfig({
-      ...config,
-      location: suggestion.display_name,
-      coordinates: Number.isFinite(latitude) && Number.isFinite(longitude)
-        ? { lat: latitude, lng: longitude, areaName: suggestion.display_name }
-        : undefined,
-    })
-    skipNextLocationSearch.current = true
-    setLocationSuggestions([])
-    setLocationNotice(null)
+  const handleFind = () => {
+    soundFX.playPop()
+    // Never guess: a typed place must be picked from the search results first
+    if (!config.coordinates) {
+      void handleSearch()
+      document.getElementById('location-input')?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      return
+    }
+    onSubmit()
   }
 
   const handleApproximateLocation = async () => {
@@ -187,6 +172,14 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
     }
   }
 
+  const applyCoordinates = async (latitude: number, longitude: number) => {
+    const label =
+      (await describeCoordinates(latitude, longitude).catch(() => null)) ||
+      `Near (${latitude.toFixed(3)}, ${longitude.toFixed(3)})`
+    chooseLocation({ label, lat: latitude, lng: longitude })
+    setLocationNotice(`📍 Detected: ${label}`)
+  }
+
   const handleNearMe = () => {
     if (!navigator.geolocation) {
       void handleApproximateLocation()
@@ -199,47 +192,14 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
     }
 
     soundFX.playPop()
+    closeResults()
     setIsLocating(true)
     setLocationNotice(null)
 
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
-        const { latitude, longitude } = pos.coords
-        try {
-          // Attempt reverse geocoding via OpenStreetMap Nominatim
-          const res = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=16`,
-            { headers: { 'Accept-Language': 'en' } }
-          )
-          const data = await res.json()
-          const suburb =
-            data.address?.suburb ||
-            data.address?.neighbourhood ||
-            data.address?.city ||
-            data.address?.town ||
-            'Near Your Coordinates'
-
-          const city = data.address?.city || data.address?.state || 'Metro Manila'
-          const formatted = `${suburb}, ${city}`
-
-          onChangeConfig({
-            ...config,
-            location: formatted,
-            coordinates: { lat: latitude, lng: longitude, areaName: formatted },
-          })
-          setLocationNotice(`📍 Detected: ${formatted}`)
-        } catch {
-          // Fallback to coordinates
-          const fallback = `Near (${latitude.toFixed(3)}, ${longitude.toFixed(3)})`
-          onChangeConfig({
-            ...config,
-            location: fallback,
-            coordinates: { lat: latitude, lng: longitude },
-          })
-          setLocationNotice(`📍 Location locked to coordinates!`)
-        } finally {
-          setIsLocating(false)
-        }
+        await applyCoordinates(pos.coords.latitude, pos.coords.longitude)
+        setIsLocating(false)
       },
       (err) => {
         setIsLocating(false)
@@ -323,41 +283,35 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
           </div>
 
           <div className="flex gap-2">
-            <div className="relative flex-1">
-              <input
-                type="text"
-                value={config.location}
-                onChange={(e) => handleLocationChange(e.target.value)}
-                placeholder="e.g. Katipunan, Quezon City or SM Megamall"
-                className="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors shadow-inner"
-              />
-              {(isSearchingLocation || locationSuggestions.length > 0 || locationSearchMessage) && (
-                <div className="absolute z-20 left-0 right-0 mt-2 overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-2xl">
-                  {isSearchingLocation ? (
-                    <div className="px-4 py-3 text-xs text-slate-400">Searching locations...</div>
-                  ) : locationSearchMessage ? (
-                    <div className="px-4 py-3 text-xs text-slate-400">{locationSearchMessage}</div>
-                  ) : (
-                    locationSuggestions.map((suggestion) => (
-                      <button
-                        key={`${suggestion.lat}-${suggestion.lon}-${suggestion.display_name}`}
-                        type="button"
-                        onMouseDown={(event) => event.preventDefault()}
-                        onClick={() => handleSelectLocation(suggestion)}
-                        className="block w-full px-4 py-3 text-left text-xs text-slate-200 hover:bg-slate-800 transition-colors border-b border-slate-800 last:border-b-0"
-                      >
-                        {suggestion.display_name}
-                      </button>
-                    ))
-                  )}
-                </div>
-              )}
-            </div>
+            <input
+              id="location-input"
+              type="text"
+              enterKeyHint="search"
+              value={config.location}
+              onChange={(e) => handleLocationChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') void handleSearch()
+                if (e.key === 'Escape') closeResults()
+              }}
+              placeholder="e.g. Maginhawa or SM Megamall"
+              className="min-w-0 flex-1 bg-slate-900/90 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors shadow-inner"
+            />
+
+            <button
+              type="button"
+              onClick={() => void handleSearch()}
+              disabled={isSearching}
+              aria-label="Search location"
+              className="flex items-center px-3.5 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white shrink-0 active:scale-95"
+            >
+              {isSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+            </button>
 
             <button
               type="button"
               onClick={handleNearMe}
               disabled={isLocating}
+              aria-label="Use my location"
               className="flex items-center gap-1.5 px-3.5 py-3 rounded-xl bg-slate-700/80 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-slate-200 hover:text-white transition-all shrink-0 active:scale-95"
               title="Use current GPS location"
             >
@@ -371,9 +325,31 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
           </div>
 
           {locationNotice && (
-            <p className="text-[11px] text-emerald-400 font-medium pl-1 animate-fadeIn">
+            <p role="status" className="text-[11px] text-emerald-400 font-medium pl-1 animate-fadeIn">
               {locationNotice}
             </p>
+          )}
+
+          {results.length > 0 && (
+            <div className="overflow-hidden rounded-xl border border-slate-700 bg-slate-900">
+              {results.map((result) => (
+                <button
+                  key={result.label}
+                  type="button"
+                  onClick={() => chooseLocation(result)}
+                  className="block w-full px-4 py-3 text-left text-xs text-slate-200 hover:bg-slate-800 transition-colors border-b border-slate-800"
+                >
+                  {result.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={closeResults}
+                className="block w-full px-4 py-2 text-center text-[11px] text-slate-400 hover:text-slate-200"
+              >
+                Close
+              </button>
+            </div>
           )}
 
           {/* Quick Hub Chips */}
@@ -381,19 +357,19 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
             <span className="text-slate-400 shrink-0 font-medium mr-1">Popular:</span>
             {QUICK_HUBS.map((hub) => (
               <button
-                key={hub}
+                key={hub.label}
                 type="button"
                 onClick={() => {
                   soundFX.playPop()
-                  handleLocationChange(hub)
+                  chooseLocation(hub)
                 }}
                 className={`px-2.5 py-1 rounded-lg shrink-0 transition-all border ${
-                  config.location === hub
+                  config.location === hub.label
                     ? 'bg-orange-500/20 border-orange-500/50 text-orange-300 font-semibold'
                     : 'bg-slate-900/60 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
                 }`}
               >
-                {hub.split(',')[0]}
+                {hub.label.split(',')[0]}
               </button>
             ))}
           </div>
@@ -583,10 +559,7 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
         <div className="pt-2">
           <button
             type="button"
-            onClick={() => {
-              soundFX.playPop()
-              onSubmit()
-            }}
+            onClick={handleFind}
             disabled={isLoading || !config.location.trim() || config.friends.length < 2}
             className="w-full relative group overflow-hidden rounded-2xl bg-gradient-to-r from-orange-500 via-amber-500 to-red-500 p-0.5 font-bold shadow-lg shadow-orange-500/25 transition-all duration-300 hover:shadow-orange-500/40 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
           >

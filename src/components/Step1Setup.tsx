@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { MapPin, Navigation, Users, Plus, X, UtensilsCrossed, Sparkles, Loader2, Search } from 'lucide-react'
 import type { CravingConfig } from '../types'
 import { soundFX } from '../utils/audio'
@@ -10,6 +10,7 @@ interface Step1SetupProps {
   onChangeConfig: (newConfig: CravingConfig) => void
   onSubmit: () => void
   isLoading: boolean
+  error: string | null
 }
 
 const QUICK_HUBS = [
@@ -35,7 +36,15 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
   onChangeConfig,
   onSubmit,
   isLoading,
+  error,
 }) => {
+  const errorRef = useRef<HTMLDivElement>(null)
+
+  // The form is long, so bring a failed search into view
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ block: 'center' })
+  }, [error])
+
   const [newFriendName, setNewFriendName] = useState('')
   const [isLocating, setIsLocating] = useState(false)
   const [locationNotice, setLocationNotice] = useState<string | null>(null)
@@ -469,6 +478,23 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
             </p>
           )}
         </div>
+
+        {error && (
+          <div
+            ref={errorRef}
+            role="alert"
+            className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs space-y-2"
+          >
+            <p>{error}</p>
+            <button
+              type="button"
+              onClick={handleFind}
+              className="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-bold"
+            >
+              Try again
+            </button>
+          </div>
+        )}
 
         {/* Primary CTA */}
         <div className="pt-2">

@@ -37,6 +37,7 @@ export const App: React.FC = () => {
   const [winner, setWinner] = useState<Restaurant | null>(null)
   const [votes, setVotes] = useState<string[][]>([])
   const [notice, setNotice] = useState<string | null>(null)
+  const [searchError, setSearchError] = useState<string | null>(null)
 
   // Multiplayer & Room State
   const [isMultiplayerOpen, setIsMultiplayerOpen] = useState(false)
@@ -89,6 +90,7 @@ export const App: React.FC = () => {
 
     setIsLoading(true)
     setNotice(null)
+    setSearchError(null)
 
     try {
       const result = await findRestaurants(config)
@@ -108,8 +110,8 @@ export const App: React.FC = () => {
           currentFriendIndex: 0,
         })
       }
-    } catch (err: any) {
-      setNotice(err?.message || 'Failed to fetch restaurants. Please try again.')
+    } catch (err) {
+      setSearchError(err instanceof Error ? err.message : 'Couldn’t load places. Please try again.')
     } finally {
       setIsLoading(false)
     }
@@ -291,11 +293,13 @@ export const App: React.FC = () => {
               config={config}
               onChangeConfig={(newCfg) => {
                 setConfig(newCfg)
+                setSearchError(null)
                 if (activeRoom) {
                   updateRoom(activeRoom.roomCode, { config: newCfg })
                 }
               }}
               onSubmit={handleFetchSpots}
+              error={searchError}
               isLoading={isLoading}
             />
           ) : step === 2 ? (

@@ -13,6 +13,9 @@ import {
 } from './services/firebase'
 import { Utensils, AlertTriangle, X, Users, Radio } from 'lucide-react'
 
+// Multiplayer is paused while single-phone use is the priority.
+const MULTIPLAYER_ENABLED: boolean = false
+
 const INITIAL_CONFIG: CravingConfig = {
   location: 'Katipunan, Quezon City',
   budget: 'sakto',
@@ -38,7 +41,7 @@ export const App: React.FC = () => {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     const roomParam = params.get('room')
-    if (roomParam) {
+    if (MULTIPLAYER_ENABLED && roomParam) {
       setIsMultiplayerOpen(true)
     }
   }, [])
@@ -177,40 +180,42 @@ export const App: React.FC = () => {
         )}
 
         {/* Room Sync Pill Bar */}
-        <div className="mb-4 flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-xl px-3.5 py-2 text-xs">
-          <div className="flex items-center gap-2 min-w-0">
-            {activeRoom ? (
-              <>
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-                <span className="font-bold text-white truncate">
-                  Room: <span className="font-mono text-orange-400">{activeRoom.roomCode}</span>
-                </span>
-                <span className="text-[11px] text-slate-400 hidden sm:inline">
-                  ({activeRoom.participants.length} connected)
-                </span>
-              </>
-            ) : (
-              <>
-                <Radio className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span className="text-slate-400 truncate">
-                  Solo / Pass-the-Phone Mode
-                </span>
-              </>
-            )}
-          </div>
+        {MULTIPLAYER_ENABLED && (
+          <div className="mb-4 flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-xl px-3.5 py-2 text-xs">
+            <div className="flex items-center gap-2 min-w-0">
+              {activeRoom ? (
+                <>
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                  <span className="font-bold text-white truncate">
+                    Room: <span className="font-mono text-orange-400">{activeRoom.roomCode}</span>
+                  </span>
+                  <span className="text-[11px] text-slate-400 hidden sm:inline">
+                    ({activeRoom.participants.length} connected)
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Radio className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <span className="text-slate-400 truncate">
+                    Solo / Pass-the-Phone Mode
+                  </span>
+                </>
+              )}
+            </div>
 
-          <button
-            onClick={() => setIsMultiplayerOpen(true)}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-bold text-[11px] transition-all shrink-0 ${
-              activeRoom
-                ? 'bg-orange-500/20 text-orange-300 border border-orange-500/40 hover:bg-orange-500/30'
-                : 'bg-slate-800 text-slate-300 border border-slate-700 hover:text-white hover:bg-slate-700'
-            }`}
-          >
-            <Users className="w-3 h-3 text-orange-400" />
-            <span>{activeRoom ? 'Invite Friends' : 'Multiplayer Room'}</span>
-          </button>
-        </div>
+            <button
+              onClick={() => setIsMultiplayerOpen(true)}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-bold text-[11px] transition-all shrink-0 ${
+                activeRoom
+                  ? 'bg-orange-500/20 text-orange-300 border border-orange-500/40 hover:bg-orange-500/30'
+                  : 'bg-slate-800 text-slate-300 border border-slate-700 hover:text-white hover:bg-slate-700'
+              }`}
+            >
+              <Users className="w-3 h-3 text-orange-400" />
+              <span>{activeRoom ? 'Invite Friends' : 'Multiplayer Room'}</span>
+            </button>
+          </div>
+        )}
 
         {/* Stepper Progress Indicator */}
         <div className="flex items-center justify-between mb-5 px-2">
@@ -306,15 +311,17 @@ export const App: React.FC = () => {
       </main>
 
       {/* Multiplayer Room Modal */}
-      <MultiplayerModal
-        isOpen={isMultiplayerOpen}
-        onClose={() => setIsMultiplayerOpen(false)}
-        currentConfig={config}
-        activeRoom={activeRoom}
-        onRoomJoined={handleRoomJoined}
-        onLeaveRoom={handleLeaveRoom}
-        currentUser={currentUser}
-      />
+      {MULTIPLAYER_ENABLED && (
+        <MultiplayerModal
+          isOpen={isMultiplayerOpen}
+          onClose={() => setIsMultiplayerOpen(false)}
+          currentConfig={config}
+          activeRoom={activeRoom}
+          onRoomJoined={handleRoomJoined}
+          onLeaveRoom={handleLeaveRoom}
+          currentUser={currentUser}
+        />
+      )}
     </div>
   )
 }

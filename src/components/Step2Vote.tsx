@@ -11,7 +11,9 @@ interface Step2VoteProps {
   votes: string[][]
   onVote: (ticks: string[]) => void
   onTieBroken: (winner: Restaurant) => void
-  onShowOthers?: () => void
+  /** Missing when there are no other places to swap in. */
+  onSwap?: (keptIds: string[]) => void
+  onResetVotes: () => void
 }
 
 const primaryButton =
@@ -48,10 +50,12 @@ export const Step2Vote: React.FC<Step2VoteProps> = ({
   votes,
   onVote,
   onTieBroken,
-  onShowOthers,
+  onSwap,
+  onResetVotes,
 }) => {
   const [isVoting, setIsVoting] = useState(false)
   const [ticks, setTicks] = useState<string[]>([])
+  const [keptIds, setKeptIds] = useState<string[]>([])
   const [highlightedId, setHighlightedId] = useState<string | null>(null)
   const [isSpinning, setIsSpinning] = useState(false)
   const timer = useRef<number | undefined>(undefined)
@@ -78,11 +82,22 @@ export const Step2Vote: React.FC<Step2VoteProps> = ({
     onVote(ticks)
   }
 
-  const showOthers = () => {
-    if (!onShowOthers) return
-    if (turn > 0 && !window.confirm('Get 10 other places? The votes so far will be cleared.')) return
+  const toggleKeep = (id: string) => {
     soundFX.playPop()
-    onShowOthers()
+    setKeptIds((current) => (current.includes(id) ? current.filter((k) => k !== id) : [...current, id]))
+  }
+
+  const keptCount = restaurants.filter((spot) => keptIds.includes(spot.id)).length
+
+  const swap = () => {
+    soundFX.playPop()
+    onSwap?.(keptIds)
+  }
+
+  const changePlaces = () => {
+    if (!window.confirm('Change the places? The votes so far will be cleared.')) return
+    soundFX.playPop()
+    onResetVotes()
   }
 
   const breakTie = (tied: Restaurant[]) => {
@@ -195,17 +210,43 @@ export const Step2Vote: React.FC<Step2VoteProps> = ({
       </h2>
 
       {/* The group looks over the places together before the first vote */}
+      {turn === 0 && onSwap && (
+        <p className="text-xs text-slate-400">Keep the good ones, then swap the rest.</p>
+      )}
       {turn === 0 && (
         <ul className="space-y-2 text-left">
-          {restaurants.map((spot) => (
-            <li
-              key={spot.id}
-              className="flex items-center gap-3 p-3 rounded-2xl border border-slate-700/80 bg-slate-800/80"
-            >
-              <SpotDetails spot={spot} />
-              <MapsLink spot={spot} />
-            </li>
-          ))}
+          {restaurants.map((spot) => {
+            const kept = Boolean(onSwap) && keptIds.includes(spot.id)
+            return (
+              <li
+                key={spot.id}
+                className={`flex items-center gap-3 p-3 rounded-2xl border ${
+                  kept ? 'border-emerald-500 bg-emerald-500/10' : 'border-slate-700/80 bg-slate-800/80'
+                }`}
+              >
+                <SpotDetails spot={spot} />
+                <span className="flex flex-col items-end gap-2 shrink-0">
+                  {onSwap && (
+                    <button
+                      type="button"
+                      aria-pressed={kept}
+                      aria-label={`Keep ${spot.name}`}
+                      onClick={() => toggleKeep(spot.id)}
+                      className={`flex items-center gap-1 px-3 py-1.5 rounded-lg border text-xs font-bold ${
+                        kept
+                          ? 'bg-emerald-500 border-emerald-500 text-slate-950'
+                          : 'border-slate-600 text-slate-300 hover:text-white'
+                      }`}
+                    >
+                      {kept && <Check className="w-3.5 h-3.5" />}
+                      {kept ? 'Kept' : 'Keep'}
+                    </button>
+                  )}
+                  <MapsLink spot={spot} />
+                </span>
+              </li>
+            )
+          })}
         </ul>
       )}
 
@@ -220,13 +261,17 @@ export const Step2Vote: React.FC<Step2VoteProps> = ({
         I&apos;m {voter}, start voting
       </button>
 
-      {onShowOthers && (
+      {onSwap && (turn > 0 || keptCount < restaurants.length) && (
         <button
           type="button"
-          onClick={showOthers}
+          onClick={turn === 0 ? swap : changePlaces}
           className="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-bold text-slate-200"
         >
-          Show me 10 others
+          {turn > 0
+            ? 'Change places (clears votes)'
+            : keptCount === 0
+              ? `Swap all ${restaurants.length}`
+              : `Swap the other ${restaurants.length - keptCount}`}
         </button>
       )}
     </div>

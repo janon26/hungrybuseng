@@ -237,16 +237,33 @@ function shuffle<T>(items: T[]): T[] {
   return copy
 }
 
-/** Picks ten at random, preferring places that haven't been shown yet. */
-export function pickFive(pool: Restaurant[], seen: string[]): { picks: Restaurant[]; seen: string[] } {
-  const fresh = shuffle(pool.filter((spot) => !seen.includes(spot.id)))
-  if (fresh.length >= PICK_COUNT) {
-    const picks = fresh.slice(0, PICK_COUNT)
-    return { picks, seen: [...seen, ...picks.map((spot) => spot.id)] }
-  }
+/**
+ * Fills a round, leaving kept places where they are. Open slots take unseen places
+ * first, then ones shown earlier, and only then the ones just removed.
+ */
+export function swapPlaces(
+  pool: Restaurant[],
+  seen: string[],
+  current: Restaurant[],
+  keptIds: string[]
+): { picks: Restaurant[]; seen: string[] } {
+  const onScreen = new Set(current.map((spot) => spot.id))
+  const offScreen = pool.filter((spot) => !onScreen.has(spot.id))
+  const fresh = shuffle(offScreen.filter((spot) => !seen.includes(spot.id)))
+  const earlier = shuffle(offScreen.filter((spot) => seen.includes(spot.id)))
+  const removed = shuffle(current.filter((spot) => !keptIds.includes(spot.id)))
 
-  // Ran out of new places: top up from earlier ones and start the cycle again
-  const earlier = shuffle(pool.filter((spot) => seen.includes(spot.id)))
-  const picks = [...fresh, ...earlier].slice(0, PICK_COUNT)
-  return { picks, seen: picks.map((spot) => spot.id) }
+  const keptCount = current.length - removed.length
+  const open = Math.min(PICK_COUNT, pool.length) - keptCount
+  const incoming = [...fresh, ...earlier, ...removed].slice(0, open)
+
+  const queue = [...incoming]
+  const picks = current
+    .map((spot) => (keptIds.includes(spot.id) ? spot : queue.shift()))
+    .filter((spot): spot is Restaurant => spot !== undefined)
+  picks.push(...queue)
+
+  // Once the unseen places run out, start the cycle again from what is on screen
+  const shown = fresh.length >= open ? [...seen, ...incoming.map((spot) => spot.id)] : picks.map((spot) => spot.id)
+  return { picks, seen: shown }
 }

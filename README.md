@@ -12,7 +12,7 @@ So I built something that gets you there quicker.
 - Location search that forgives most typos, plus optional device location
 - Search within 1, 2 or 3 km
 - No fast food and cuisine filters
-- Ten random places, one branch per chain, with a button for ten others
+- Ten random places, one branch per chain. Keep the good ones and swap the rest
 - Pass-the-phone voting with a tie-breaker
 - Shareable final receipt and Google Maps links
 - Names, location and the current round are remembered on the phone

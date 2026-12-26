@@ -4,7 +4,7 @@ import { Step2Vote } from './components/Step2Vote'
 import { Step3Receipt } from './components/Step3Receipt'
 import { LoadingSkeleton } from './components/LoadingSkeleton'
 import type { CravingConfig, Restaurant } from './types'
-import { findRestaurants, pickFive } from './services/restaurants'
+import { findRestaurants, swapPlaces } from './services/restaurants'
 import { loadConfig, loadRound, saveConfig, saveRound } from './services/storage'
 import { leadingSpots, tallyVotes } from './utils/votes'
 import { soundFX } from './utils/audio'
@@ -65,7 +65,7 @@ export const App: React.FC = () => {
 
     try {
       const result = await findRestaurants(config)
-      const { picks, seen } = pickFive(result.pool, [])
+      const { picks, seen } = swapPlaces(result.pool, [], [], [])
       setPool(result.pool)
       setSeenIds(seen)
       setRestaurants(picks)
@@ -79,8 +79,8 @@ export const App: React.FC = () => {
     }
   }
 
-  const handleShowOthers = () => {
-    const { picks, seen } = pickFive(pool, seenIds)
+  const handleSwap = (keptIds: string[]) => {
+    const { picks, seen } = swapPlaces(pool, seenIds, restaurants, keptIds)
     setSeenIds(seen)
     setRestaurants(picks)
     setVotes([])
@@ -222,7 +222,8 @@ export const App: React.FC = () => {
                 votes={votes}
                 onVote={handleVote}
                 onTieBroken={finishRound}
-                onShowOthers={pool.length > restaurants.length ? handleShowOthers : undefined}
+                onSwap={pool.length > restaurants.length ? handleSwap : undefined}
+                onResetVotes={() => setVotes([])}
               />
             </>
           ) : step === 3 && winner ? (

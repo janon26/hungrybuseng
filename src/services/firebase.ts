@@ -30,7 +30,7 @@ function normalizeRoomState(state: RoomState): RoomState {
     config: {
       ...state.config,
       friends: Array.isArray(state.config?.friends) ? state.config.friends : [],
-      filters: Array.isArray(state.config?.filters) ? state.config.filters : [],
+      cuisines: Array.isArray(state.config?.cuisines) ? state.config.cuisines : [],
     },
     restaurants: Array.isArray(state.restaurants) ? state.restaurants : [],
     participants: Array.isArray(state.participants) ? state.participants : [],

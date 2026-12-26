@@ -13,10 +13,36 @@ export const RADIUS_OPTIONS_KM = [1, 2, 3]
 const PICK_COUNT = 5
 const OVERPASS_URL = 'https://overpass-api.de/api/interpreter'
 
-const PRICE_BY_BUDGET: Record<CravingConfig['budget'], string> = {
-  sakto: '₱150–₱250',
-  keri: '₱300–₱500',
-  sahod: '₱600+',
+// Matched against the map's "cuisine" tag
+export const CUISINE_CHOICES = [
+  { id: 'filipino', label: 'Filipino', icon: '🍛', tags: ['filipino', 'philippine', 'regional', 'carinderia', 'pancit_malabon'] },
+  { id: 'chicken', label: 'Chicken', icon: '🍗', tags: ['chicken'] },
+  { id: 'burger', label: 'Burgers', icon: '🍔', tags: ['burger'] },
+  { id: 'japanese', label: 'Japanese', icon: '🍣', tags: ['japanese', 'sushi', 'ramen'] },
+  { id: 'korean', label: 'Korean', icon: '🥘', tags: ['korean'] },
+  { id: 'chinese', label: 'Chinese', icon: '🥟', tags: ['chinese'] },
+  { id: 'italian', label: 'Pizza & Pasta', icon: '🍕', tags: ['pizza', 'italian', 'pasta'] },
+  { id: 'grill', label: 'Grill', icon: '🍖', tags: ['barbecue', 'steak_house'] },
+  {
+    id: 'coffee',
+    label: 'Coffee & Sweets',
+    icon: '☕',
+    tags: ['coffee_shop', 'donut', 'bubble_tea', 'ice_cream', 'dessert', 'cake', 'tea', 'juice', 'crepe'],
+  },
+]
+
+function matchesFilters(tags: Record<string, string>, config: CravingConfig): boolean {
+  if (config.noFastFood && tags.amenity === 'fast_food') return false
+
+  const chosen = CUISINE_CHOICES.filter((choice) => config.cuisines.includes(choice.id))
+  if (chosen.length === 0) return true
+
+  const listed = (tags.cuisine || '').toLowerCase().split(';').map((value) => value.trim())
+  // Cafes rarely list a cuisine, so the map's "cafe" type counts as coffee
+  return chosen.some(
+    (choice) =>
+      choice.tags.some((tag) => listed.includes(tag)) || (choice.id === 'coffee' && tags.amenity === 'cafe')
+  )
 }
 
 function distanceInKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
@@ -86,6 +112,7 @@ function toRestaurant(
   const lat = element.lat ?? element.center?.lat
   const lon = element.lon ?? element.center?.lon
   if (!name || typeof lat !== 'number' || typeof lon !== 'number') return null
+  if (!matchesFilters(tags, config)) return null
 
   const distanceKm = distanceInKm(center.lat, center.lng, lat, lon)
   const amenity = tags.amenity || 'restaurant'
@@ -102,11 +129,8 @@ function toRestaurant(
     name,
     chain: chainKey(tags.brand || name),
     cuisine,
-    pricePerPerson: PRICE_BY_BUDGET[config.budget],
     distanceKm,
     distanceNote: formatDistance(distanceKm),
-    mustOrderDish: tags['food:speciality'] || tags.dish || 'House specialty',
-    wittyPitch: `${name} is a real nearby ${cuisine.toLowerCase()} option for the barkada.`,
     mapsSearchQuery: `${name} ${config.location}`,
   }
 }

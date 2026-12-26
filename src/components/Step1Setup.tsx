@@ -1,8 +1,8 @@
 import React, { useRef, useState } from 'react'
 import { MapPin, Navigation, Users, Plus, X, UtensilsCrossed, Sparkles, Loader2, Search } from 'lucide-react'
-import type { CravingConfig, BudgetTier, BudgetOption } from '../types'
+import type { CravingConfig } from '../types'
 import { soundFX } from '../utils/audio'
-import { RADIUS_OPTIONS_KM } from '../services/restaurants'
+import { CUISINE_CHOICES, RADIUS_OPTIONS_KM } from '../services/restaurants'
 import { describeCoordinates, searchLocations, type LocationResult } from '../services/location'
 
 interface Step1SetupProps {
@@ -12,39 +12,6 @@ interface Step1SetupProps {
   isLoading: boolean
 }
 
-const BUDGET_OPTIONS: BudgetOption[] = [
-  {
-    id: 'sakto',
-    label: 'Sakto Lang',
-    range: '₱150–₱250',
-    sublabel: 'Sulit / Everyday barkada meal',
-    emoji: '👌',
-  },
-  {
-    id: 'keri',
-    label: 'Keri Pa',
-    range: '₱300–₱500',
-    sublabel: 'Mid-range / Chill sit-down',
-    emoji: '🍽️',
-  },
-  {
-    id: 'sahod',
-    label: 'Bagong Sahod',
-    range: '₱600+',
-    sublabel: 'Dasurv kumain ng masarap',
-    emoji: '🤑',
-  },
-]
-
-const FILTER_CHIPS = [
-  { id: 'Must Have Rice', label: 'Must Have Rice', icon: '🍚' },
-  { id: 'Aircon Needed', label: 'Aircon Needed', icon: '❄️' },
-  { id: 'Open Late', label: 'Open Late', icon: '🌙' },
-  { id: 'No Fast Food', label: 'No Fast Food', icon: '🚫' },
-  { id: 'Soup / Sabaw', label: 'Soup / Sabaw', icon: '🍲' },
-  { id: 'Vegetarian-Friendly', label: 'Vegetarian-Friendly', icon: '🥗' },
-]
-
 const QUICK_HUBS = [
   { label: 'Katipunan, Quezon City', lat: 14.6394, lng: 121.0742 },
   { label: 'BGC, Taguig', lat: 14.5512, lng: 121.0493 },
@@ -52,13 +19,6 @@ const QUICK_HUBS = [
   { label: 'Tomas Morato, QC', lat: 14.6352, lng: 121.0355 },
   { label: 'Maginhawa, QC', lat: 14.6396, lng: 121.0613 },
   { label: 'Greenhills, San Juan', lat: 14.6018, lng: 121.0468 },
-]
-
-const SUGGESTED_CRAVINGS = [
-  'Spicy pero ayoko ng unli wings',
-  'May masarap na dessert & kape',
-  'Sobrang gutom kami, heavy meal',
-  'Authentic ramen or noodles',
 ]
 
 const AVATAR_COLORS = [
@@ -217,18 +177,12 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
     )
   }
 
-  const handleToggleFilter = (filterId: string) => {
+  const handleToggleCuisine = (id: string) => {
     soundFX.playPop()
-    const current = config.filters
-    const next = current.includes(filterId)
-      ? current.filter((f) => f !== filterId)
-      : [...current, filterId]
-    onChangeConfig({ ...config, filters: next })
-  }
-
-  const handleSelectBudget = (tier: BudgetTier) => {
-    soundFX.playPop()
-    onChangeConfig({ ...config, budget: tier })
+    const next = config.cuisines.includes(id)
+      ? config.cuisines.filter((cuisine) => cuisine !== id)
+      : [...config.cuisines, id]
+    onChangeConfig({ ...config, cuisines: next })
   }
 
   const handleAddFriend = (e?: React.FormEvent) => {
@@ -406,117 +360,50 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
           </div>
         </div>
 
-        {/* Section 2: Budget Tiers */}
+        {/* Filters */}
         <div className="space-y-2.5">
-          <label className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center justify-between">
-            <span>Budget per Person</span>
-            <span className="text-orange-400 lowercase font-normal">Kanya-kanyang bayad</span>
+          <label className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold border border-slate-700/70 bg-slate-900/60 text-slate-200 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={config.noFastFood}
+              onChange={(e) => onChangeConfig({ ...config, noFastFood: e.target.checked })}
+              className="w-4 h-4 accent-orange-500"
+            />
+            No fast food
           </label>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            {BUDGET_OPTIONS.map((tier) => {
-              const isSelected = config.budget === tier.id
-              return (
-                <button
-                  key={tier.id}
-                  type="button"
-                  onClick={() => handleSelectBudget(tier.id)}
-                  className={`text-left p-3.5 rounded-xl border transition-all relative overflow-hidden flex flex-col justify-between ${
-                    isSelected
-                      ? 'bg-gradient-to-br from-orange-500/20 to-amber-500/10 border-orange-500/60 shadow-md ring-1 ring-orange-500/30'
-                      : 'bg-slate-900/70 border-slate-700/80 hover:border-slate-600 hover:bg-slate-900'
-                  }`}
-                >
-                  <div className="flex items-center justify-between w-full mb-1">
-                    <span className="text-lg">{tier.emoji}</span>
-                    <span
-                      className={`text-xs font-mono font-bold ${
-                        isSelected ? 'text-orange-400' : 'text-slate-300'
-                      }`}
-                    >
-                      {tier.range}
-                    </span>
-                  </div>
-                  <div>
-                    <div
-                      className={`text-xs font-bold ${
-                        isSelected ? 'text-white' : 'text-slate-200'
-                      }`}
-                    >
-                      {tier.label}
-                    </div>
-                    <div className="text-[11px] text-slate-400">{tier.sublabel}</div>
-                  </div>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-
-        {/* Section 3: Vibe & Dietary Filter Chips */}
-        <div className="space-y-2.5">
-          <label className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center justify-between">
-            <span>Vibes & Filters (Multi-select)</span>
-            <span className="text-slate-400 font-normal text-[11px]">
-              {config.filters.length} selected
+          <div className="flex items-center justify-between">
+            <span id="cuisine-label" className="text-xs font-bold uppercase tracking-wider text-slate-300">
+              Cuisine
             </span>
-          </label>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {FILTER_CHIPS.map((chip) => {
-              const active = config.filters.includes(chip.id)
+            <span className="text-[11px] text-slate-400">
+              {config.cuisines.length ? `${config.cuisines.length} selected` : 'Any'}
+            </span>
+          </div>
+          <div role="group" aria-labelledby="cuisine-label" className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {CUISINE_CHOICES.map((choice) => {
+              const active = config.cuisines.includes(choice.id)
               return (
                 <button
-                  key={chip.id}
+                  key={choice.id}
                   type="button"
-                  onClick={() => handleToggleFilter(chip.id)}
+                  aria-pressed={active}
+                  onClick={() => handleToggleCuisine(choice.id)}
                   className={`flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-medium border transition-all text-left ${
                     active
                       ? 'bg-gradient-to-r from-orange-500/20 to-red-500/20 border-orange-500/60 text-orange-200 font-semibold shadow-sm'
                       : 'bg-slate-900/60 border-slate-700/70 text-slate-300 hover:border-slate-600 hover:bg-slate-900'
                   }`}
                 >
-                  <span className="text-base">{chip.icon}</span>
-                  <span className="truncate">{chip.label}</span>
+                  <span className="text-base">{choice.icon}</span>
+                  <span>{choice.label}</span>
                 </button>
               )
             })}
           </div>
-        </div>
-
-        {/* Section 4: Optional Custom Craving Box */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-bold uppercase tracking-wider text-slate-300">
-              Custom Craving or Group Drama (Optional)
-            </label>
-            <span className="text-[11px] text-slate-400">Be as specific as you want</span>
-          </div>
-
-          <textarea
-            rows={2}
-            value={config.customCraving}
-            onChange={(e) => onChangeConfig({ ...config, customCraving: e.target.value })}
-            placeholder='e.g., "Gusto ko ng spicy pero ayoko ng unli wings" or "May masarap na dessert"'
-            className="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-4 py-2.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors resize-none shadow-inner"
-          />
-
-          {/* Suggested quick chips */}
-          <div className="flex flex-wrap gap-1.5 pt-0.5">
-            {SUGGESTED_CRAVINGS.map((sug) => (
-              <button
-                key={sug}
-                type="button"
-                onClick={() => {
-                  soundFX.playPop()
-                  onChangeConfig({ ...config, customCraving: sug })
-                }}
-                className="text-[10px] px-2 py-0.5 rounded-md bg-slate-900/80 text-slate-400 border border-slate-800 hover:text-slate-200 hover:border-slate-700 transition-colors"
-              >
-                + {sug}
-              </button>
-            ))}
-          </div>
+          {config.cuisines.length > 0 && (
+            <p className="text-[11px] text-slate-500">Only places that list these on the map will show up.</p>
+          )}
         </div>
 
         {/* Section 5: Barkada Members for Veto Round */}

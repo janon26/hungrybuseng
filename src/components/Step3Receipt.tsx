@@ -80,10 +80,7 @@ export const Step3Receipt: React.FC<Step3ReceiptProps> = ({
 🏆 *OFFICIAL WINNER:*
 👉 *${winner.name}*
 🏷️ Cuisine: ${winner.cuisine}
-💰 Est. Price: ${winner.pricePerPerson}
 📍 Distance: ${winner.distanceNote}
-🌟 *Must-Order Dish:* ${winner.mustOrderDish}
-💬 "${winner.wittyPitch}"
 
 🚫 *Veto Log (Eliminated):*
 ${vetoListText}
@@ -164,30 +161,11 @@ ${vetoListText}
 
             <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-slate-700">
               <span className="font-bold underline">{winner.cuisine}</span>
-              <span>•</span>
-              <span className="font-bold bg-amber-200/80 px-1.5 py-0.5 rounded text-amber-950">
-                {winner.pricePerPerson}
-              </span>
             </div>
 
             <div className="text-[11px] text-slate-600">
               📍 {winner.distanceNote}
             </div>
-          </div>
-
-          {/* MUST-ORDER DISH HIGHLIGHT */}
-          <div className="p-3 bg-amber-100/60 border border-amber-300/80 rounded space-y-1">
-            <div className="text-[10px] uppercase font-bold text-amber-900 tracking-wider">
-              ★ MUST-ORDER SIGNATURE DISH:
-            </div>
-            <div className="text-xs sm:text-sm font-extrabold text-slate-950">
-              {winner.mustOrderDish}
-            </div>
-          </div>
-
-          {/* Witty Taglish Pitch */}
-          <div className="text-xs text-slate-700 italic border-l-2 border-orange-500 pl-2.5 py-0.5">
-            "{winner.wittyPitch}"
           </div>
 
           {/* Dotted Divider */}

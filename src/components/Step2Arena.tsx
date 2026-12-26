@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { Dices, MapPin, DollarSign, ExternalLink, XCircle, Trophy } from 'lucide-react'
+import { Dices, MapPin, ExternalLink, XCircle } from 'lucide-react'
 import type { Restaurant } from '../types'
 import { soundFX } from '../utils/audio'
 
@@ -264,10 +264,6 @@ export const Step2Arena: React.FC<Step2ArenaProps> = ({
                       <span className="px-2 py-0.5 rounded-md bg-slate-700/80 font-medium">
                         {spot.cuisine}
                       </span>
-                      <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-mono font-semibold flex items-center gap-1">
-                        <DollarSign className="w-3 h-3" />
-                        {spot.pricePerPerson}
-                      </span>
                     </div>
                   </div>
 
@@ -296,20 +292,6 @@ export const Step2Arena: React.FC<Step2ArenaProps> = ({
                 <div className="flex items-center gap-1.5 text-xs text-slate-400">
                   <MapPin className="w-3.5 h-3.5 text-orange-400 shrink-0" />
                   <span className="truncate">{spot.distanceNote}</span>
-                </div>
-
-                <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1">
-                  <div className="text-[10px] uppercase font-bold tracking-wider text-amber-400 flex items-center gap-1">
-                    <Trophy className="w-3 h-3" />
-                    <span>Must-Order Signature Dish</span>
-                  </div>
-                  <div className="text-xs sm:text-sm font-semibold text-slate-100">
-                    {spot.mustOrderDish}
-                  </div>
-                </div>
-
-                <div className="relative pl-3.5 border-l-2 border-orange-500/70 py-0.5 text-xs sm:text-sm text-slate-300 italic">
-                  "{spot.wittyPitch}"
                 </div>
 
                 <div className="pt-1 flex items-center justify-between text-xs">

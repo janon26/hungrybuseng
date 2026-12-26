@@ -29,6 +29,13 @@ Location search uses [Photon](https://photon.komoot.io) and restaurant data come
 
 Multiplayer rooms across several phones are switched off for now. `MultiplayerModal.tsx` and `services/firebase.ts` are still in the repository but not connected to the app, and need rework for voting before they are. The variables in `.env.example` are only used by it.
 
+## Deploying to GitHub Pages
+
+1. In the repository, open **Settings > Pages** and set **Source** to **GitHub Actions**.
+2. Open **Actions > Deploy to GitHub Pages > Run workflow**, or push to `main`.
+
+The site is published at `https://janon26.github.io/hungrybuseng/`, and every later push to `main` updates it. If you use a custom domain or rename the repository, update `base` in `vite.config.ts` and the link preview addresses in `index.html`.
+
 ## Tech stack
 
 - React + TypeScript + Vite

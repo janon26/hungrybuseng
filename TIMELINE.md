@@ -2,28 +2,7 @@
 
 **January 2027.** One small improvement a day, so the app gets steadily better without any big rewrites.
 
-```mermaid
-gantt
-    dateFormat YYYY-MM-DD
-    axisFormat %d %b
-    tickInterval 1week
-    weekday friday
-    section Phase 1
-    Testing and data        :2027-01-01, 7d
-    Listings checked        :milestone, 2027-01-08, 0d
-    section Phase 2
-    Choosing a place        :2027-01-08, 7d
-    Better picks            :milestone, 2027-01-15, 0d
-    section Phase 3
-    Voting and sharing      :2027-01-15, 7d
-    Easy to share           :milestone, 2027-01-22, 0d
-    section Phase 4
-    Speed and reliability   :2027-01-22, 7d
-    Works offline           :milestone, 2027-01-29, 0d
-    section Phase 5
-    Wrap-up                 :2027-01-29, 3d
-    February plan ready     :milestone, 2027-02-01, 0d
-```
+![Roadmap for January 2027: five phases with a milestone at the end of each](docs/roadmap.png)
 
 | Phase | Dates | Goal | Status |
 | --- | --- | --- | --- |

@@ -11,6 +11,7 @@ So I built something that gets you there quicker.
 - Free restaurant discovery with no API key
 - Location search that forgives most typos, plus optional device location
 - Search within 1, 2 or 3 km
+- Our own list for Sampaloc, showing which places are open now
 - No fast food and cuisine filters
 - Ten random places, one branch per chain. Keep the good ones and swap the rest
 - Pass-the-phone voting with a tie-breaker
@@ -28,6 +29,10 @@ npm run dev
 Location search uses [Photon](https://photon.komoot.io) and restaurant data comes from the Overpass API, both built on OpenStreetMap. These public services have usage limits and no uptime guarantee, so respect their usage policies and attribution requirements.
 
 Multiplayer rooms across several phones are switched off for now. `MultiplayerModal.tsx` and `services/firebase.ts` are still in the repository but not connected to the app, and need rework for voting before they are. The variables in `.env.example` are only used by it.
+
+## Area lists
+
+A popular area can have its own list of places, used instead of the map search. Each list is a file in `src/data/`, registered in `areaLists.ts` under the area's label. Hours are read in Manila time and written like `Mon–Sat 11AM–10PM, Sun Closed` or `Mon-Thu 10:00-22:00; Fri-Sun 18:00-02:00`. They don't account for holidays, so update the file when a place changes.
 
 ## Deploying to GitHub Pages
 

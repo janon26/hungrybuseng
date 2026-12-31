@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { MapPin, Navigation, Users, Plus, X, UtensilsCrossed, Sparkles, Loader2, Search } from 'lucide-react'
 import type { CravingConfig } from '../types'
 import { soundFX } from '../utils/audio'
+import { AREA_LISTS } from '../data/areaLists'
 import { CUISINE_CHOICES, RADIUS_OPTIONS_KM } from '../services/restaurants'
 import { describeCoordinates, searchLocations, type LocationResult } from '../services/location'
 
@@ -46,6 +47,7 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
   error,
 }) => {
   const errorRef = useRef<HTMLDivElement>(null)
+  const areaList = AREA_LISTS[config.location]
 
   // The form is long, so bring a failed search into view
   useEffect(() => {
@@ -349,32 +351,39 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
           </p>
         </div>
 
-        {/* Distance */}
-        <div className="space-y-2.5">
-          <span id="distance-label" className="text-xs font-bold uppercase tracking-wider text-slate-300">
-            How far?
-          </span>
-          <div role="group" aria-labelledby="distance-label" className="grid grid-cols-3 gap-2">
-            {RADIUS_OPTIONS_KM.map((km) => (
-              <button
-                key={km}
-                type="button"
-                aria-pressed={config.radiusKm === km}
-                onClick={() => {
-                  soundFX.playPop()
-                  onChangeConfig({ ...config, radiusKm: km })
-                }}
-                className={`py-2.5 rounded-xl text-xs font-bold border transition-all ${
-                  config.radiusKm === km
-                    ? 'bg-orange-500/20 border-orange-500/60 text-orange-200'
-                    : 'bg-slate-900/60 border-slate-700/70 text-slate-300 hover:border-slate-600'
-                }`}
-              >
-                {km} km
-              </button>
-            ))}
+        {/* Distance, which an area with its own list doesn't need */}
+        {areaList ? (
+          <p className="px-3 py-2.5 rounded-xl border border-slate-700/70 bg-slate-900/60 text-xs text-slate-300">
+            {config.location.split(',')[0]} uses our own list of {areaList.length} places, with opening hours.
+          </p>
+        ) : (
+          <div className="space-y-2.5">
+            <span id="distance-label" className="text-xs font-bold uppercase tracking-wider text-slate-300">
+              How far?
+            </span>
+            <div role="group" aria-labelledby="distance-label" className="grid grid-cols-3 gap-2">
+              {RADIUS_OPTIONS_KM.map((km) => (
+                <button
+                  key={km}
+                  type="button"
+                  aria-pressed={config.radiusKm === km}
+                  onClick={() => {
+                    soundFX.playPop()
+                    onChangeConfig({ ...config, radiusKm: km })
+                  }}
+                  className={`py-2.5 rounded-xl text-xs font-bold border transition-all ${
+                    config.radiusKm === km
+                      ? 'bg-orange-500/20 border-orange-500/60 text-orange-200'
+                      : 'bg-slate-900/60 border-slate-700/70 text-slate-300 hover:border-slate-600'
+                  }`}
+                >
+                  {km} km
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+
+        )}
 
         {/* Filters */}
         <div className="space-y-2.5">

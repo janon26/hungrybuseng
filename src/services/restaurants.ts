@@ -1,3 +1,4 @@
+import { AREA_LISTS, type ListedPlace } from '../data/areaLists'
 import type { CravingConfig, Restaurant } from '../types'
 import { readJson, writeJson } from './storage'
 
@@ -17,18 +18,19 @@ const CACHE_KEY = 'hungrybuseng:places'
 const CACHE_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000
 const CACHED_SEARCHES = 6
 
-// Matched against the map's "cuisine" tag
+// "tags" match the map's cuisine tag, and "words" match the cuisine written in an area list
 export const CUISINE_CHOICES = [
-  { id: 'filipino', label: 'Filipino', icon: '🍛', tags: ['filipino', 'philippine', 'regional', 'carinderia', 'pancit_malabon'] },
-  { id: 'chicken', label: 'Chicken', icon: '🍗', tags: ['chicken'] },
-  { id: 'burger', label: 'Burgers', icon: '🍔', tags: ['burger'] },
-  { id: 'japanese', label: 'Japanese', icon: '🍣', tags: ['japanese', 'sushi', 'ramen'] },
-  { id: 'korean', label: 'Korean', icon: '🥘', tags: ['korean'] },
-  { id: 'chinese', label: 'Chinese', icon: '🥟', tags: ['chinese'] },
-  { id: 'italian', label: 'Pizza & Pasta', icon: '🍕', tags: ['pizza', 'italian', 'pasta'] },
-  { id: 'grill', label: 'Grill', icon: '🍖', tags: ['barbecue', 'steak_house'] },
+  { id: 'filipino', words: /filipino|silog|lugaw|bulalo/i, label: 'Filipino', icon: '🍛', tags: ['filipino', 'philippine', 'regional', 'carinderia', 'pancit_malabon'] },
+  { id: 'chicken', words: /chicken/i, label: 'Chicken', icon: '🍗', tags: ['chicken'] },
+  { id: 'burger', words: /burger/i, label: 'Burgers', icon: '🍔', tags: ['burger'] },
+  { id: 'japanese', words: /japanese|sushi|ramen/i, label: 'Japanese', icon: '🍣', tags: ['japanese', 'sushi', 'ramen'] },
+  { id: 'korean', words: /korean|samgyup/i, label: 'Korean', icon: '🥘', tags: ['korean'] },
+  { id: 'chinese', words: /chinese/i, label: 'Chinese', icon: '🥟', tags: ['chinese'] },
+  { id: 'italian', words: /pizza|italian|pasta/i, label: 'Pizza & Pasta', icon: '🍕', tags: ['pizza', 'italian', 'pasta'] },
+  { id: 'grill', words: /grill|bbq|barbecue|yakiniku|steak/i, label: 'Grill', icon: '🍖', tags: ['barbecue', 'steak_house'] },
   {
     id: 'coffee',
+    words: /cafe|café|coffee|drinks|dessert|sweets/i,
     label: 'Coffee & Sweets',
     icon: '☕',
     tags: ['coffee_shop', 'donut', 'bubble_tea', 'ice_cream', 'dessert', 'cake', 'tea', 'juice', 'crepe'],
@@ -177,6 +179,44 @@ function toRestaurant(
   }
 }
 
+function matchesListed(place: ListedPlace, config: CravingConfig): boolean {
+  if (config.noFastFood && /fast food/i.test(place.cuisine)) return false
+
+  const chosen = CUISINE_CHOICES.filter((choice) => config.cuisines.includes(choice.id))
+  return chosen.length === 0 || chosen.some((choice) => choice.words.test(place.cuisine))
+}
+
+/** An area list is used whole: every place on it counts as part of the area, however far. */
+function findListed(
+  list: ListedPlace[],
+  config: CravingConfig,
+  center: { lat: number; lng: number }
+): { pool: Restaurant[]; notice?: string } {
+  const area = config.location.split(',')[0]
+  const pool = list
+    .filter((place) => matchesListed(place, config))
+    .map(({ name, hours, cuisine, address, lat, lon, approx }) => {
+      const distanceKm = distanceInKm(center.lat, center.lng, lat, lon)
+      const distance = formatDistance(distanceKm)
+      return {
+        id: `list-${name}`,
+        name,
+        chain: chainKey(name),
+        cuisine,
+        distanceKm,
+        distanceNote: approx ? `About ${distance}` : distance,
+        lat,
+        lon,
+        hours,
+        address,
+      }
+    })
+
+  if (pool.length < 2) throw new Error(`Not enough places on the ${area} list match. Try fewer filters.`)
+  if (pool.length < PICK_COUNT) return { pool, notice: `Only ${pool.length} places on the ${area} list match.` }
+  return { pool }
+}
+
 /** One entry per chain, using the branch closest to you. */
 function nearestPerChain(restaurants: Restaurant[]): Restaurant[] {
   const byChain = new Map<string, Restaurant>()
@@ -191,6 +231,9 @@ export async function findRestaurants(
 ): Promise<{ pool: Restaurant[]; notice?: string }> {
   const center = config.coordinates
   if (!center) throw new Error('Pick a location first.')
+
+  const list = AREA_LISTS[config.location]
+  if (list) return findListed(list, config, center)
 
   // Widen the search until there are enough places for a full round
   const radii = RADIUS_OPTIONS_KM.filter((km) => km >= config.radiusKm)

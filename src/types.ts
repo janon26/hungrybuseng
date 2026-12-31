@@ -7,6 +7,9 @@ export interface Restaurant {
   distanceNote: string
   lat: number
   lon: number
+  /** Only places from an area list have these. */
+  hours?: string
+  address?: string
 }
 
 export interface CravingConfig {

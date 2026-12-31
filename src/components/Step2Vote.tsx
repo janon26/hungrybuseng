@@ -4,6 +4,7 @@ import type { Restaurant } from '../types'
 import { soundFX } from '../utils/audio'
 import { leadingSpots, tallyVotes } from '../utils/votes'
 import { mapsUrl } from '../utils/maps'
+import { OpenBadge } from './OpenBadge'
 
 interface Step2VoteProps {
   restaurants: Restaurant[]
@@ -28,6 +29,7 @@ const SpotDetails: React.FC<{ spot: Restaurant }> = ({ spot }) => (
         <MapPin className="w-3 h-3 text-orange-400" />
         {spot.distanceNote}
       </span>
+      <OpenBadge hours={spot.hours} />
     </span>
   </span>
 )

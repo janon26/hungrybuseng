@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import confetti from 'canvas-confetti'
 import { MapPin, Copy, RotateCcw, Check, ExternalLink, Trophy, Flame } from 'lucide-react'
 import type { Restaurant } from '../types'
+import { OpenBadge } from './OpenBadge'
 import { soundFX } from '../utils/audio'
 import { tallyVotes, leadingSpots } from '../utils/votes'
 import { mapsUrl as getMapsUrl } from '../utils/maps'
@@ -86,7 +87,7 @@ export const Step3Receipt: React.FC<Step3ReceiptProps> = ({
 👉 *${winner.name}*
 🗳️ ${verdict}
 🏷️ Cuisine: ${winner.cuisine}
-📍 Distance: ${winner.distanceNote}
+📍 Distance: ${winner.distanceNote}${winner.hours ? `\n🕒 Hours: ${winner.hours}` : ''}
 
 📊 *Votes:*
 ${voteText}
@@ -172,6 +173,7 @@ ${voteText}
             <div className="text-[11px] text-slate-600">
               📍 {winner.distanceNote}
             </div>
+            <OpenBadge hours={winner.hours} onPaper />
             <div className="text-xs font-bold text-slate-900">{verdict}</div>
           </div>
 

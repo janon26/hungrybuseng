@@ -20,17 +20,17 @@ const CACHED_SEARCHES = 6
 
 // "tags" match the map's cuisine tag, and "words" match the cuisine written in an area list
 export const CUISINE_CHOICES = [
-  { id: 'filipino', words: /filipino|silog|lugaw|bulalo/i, label: 'Filipino', icon: '🍛', tags: ['filipino', 'philippine', 'regional', 'carinderia', 'pancit_malabon'] },
-  { id: 'chicken', words: /chicken/i, label: 'Chicken', icon: '🍗', tags: ['chicken'] },
+  { id: 'filipino', words: /filipino|silog|lugaw|bulalo|karinderya|fil-mex/i, label: 'Filipino', icon: '🍛', tags: ['filipino', 'philippine', 'regional', 'carinderia', 'pancit_malabon'] },
+  { id: 'chicken', words: /chicken|wings/i, label: 'Chicken', icon: '🍗', tags: ['chicken'] },
   { id: 'burger', words: /burger/i, label: 'Burgers', icon: '🍔', tags: ['burger'] },
-  { id: 'japanese', words: /japanese|sushi|ramen/i, label: 'Japanese', icon: '🍣', tags: ['japanese', 'sushi', 'ramen'] },
+  { id: 'japanese', words: /japanese|sushi|ramen|izakaya|omakase|yakitori|yakiniku|takoyaki/i, label: 'Japanese', icon: '🍣', tags: ['japanese', 'sushi', 'ramen'] },
   { id: 'korean', words: /korean|samgyup/i, label: 'Korean', icon: '🥘', tags: ['korean'] },
-  { id: 'chinese', words: /chinese/i, label: 'Chinese', icon: '🥟', tags: ['chinese'] },
+  { id: 'chinese', words: /chinese|cantonese|dim sum|dumpling/i, label: 'Chinese', icon: '🥟', tags: ['chinese'] },
   { id: 'italian', words: /pizza|italian|pasta/i, label: 'Pizza & Pasta', icon: '🍕', tags: ['pizza', 'italian', 'pasta'] },
-  { id: 'grill', words: /grill|bbq|barbecue|yakiniku|steak/i, label: 'Grill', icon: '🍖', tags: ['barbecue', 'steak_house'] },
+  { id: 'grill', words: /grill|bbq|barbecue|yakiniku|steak|kushiyaki|ribs/i, label: 'Grill', icon: '🍖', tags: ['barbecue', 'steak_house'] },
   {
     id: 'coffee',
-    words: /cafe|café|coffee|drinks|dessert|sweets/i,
+    words: /cafe|café|coffee|dessert|sweets|bakery|pastr|patisserie|cake|gelato|ice cream|donut|milk tea|\btea\b|chocolate/i,
     label: 'Coffee & Sweets',
     icon: '☕',
     tags: ['coffee_shop', 'donut', 'bubble_tea', 'ice_cream', 'dessert', 'cake', 'tea', 'juice', 'crepe'],
@@ -196,7 +196,8 @@ function findListed(
   const pool = list
     .filter((place) => matchesListed(place, config))
     .map(({ name, hours, cuisine, address, lat, lon, approx }) => {
-      const distanceKm = distanceInKm(center.lat, center.lng, lat, lon)
+      const known = lat !== undefined && lon !== undefined
+      const distanceKm = known ? distanceInKm(center.lat, center.lng, lat, lon) : 0
       const distance = formatDistance(distanceKm)
       return {
         id: `list-${name}`,
@@ -204,9 +205,10 @@ function findListed(
         chain: chainKey(name),
         cuisine,
         distanceKm,
-        distanceNote: approx ? `About ${distance}` : distance,
-        lat,
-        lon,
+        distanceNote: !known ? '' : approx ? `About ${distance}` : distance,
+        // Unused for a place with an address, whose map link searches for it
+        lat: lat ?? center.lat,
+        lon: lon ?? center.lng,
         hours,
         address,
       }

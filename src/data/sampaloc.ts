@@ -1,6 +1,6 @@
 import type { ListedPlace } from './areaLists'
 
-// "approx" marks a position taken from the street rather than the building
+// "approx" marks a position taken from the street or building rather than the place itself
 export const SAMPALOC: ListedPlace[] = [
   { name: 'Kantina Manila', hours: 'Mon–Sat 11AM–10PM, Sun 11AM–9PM', cuisine: 'Filipino / Comfort Food', address: '1037 Tolentino St, Sampaloc, Manila', lat: 14.60676, lon: 120.98837, approx: true },
   { name: 'Gillid\'s Pcampa', hours: 'Mon–Sun 10:30AM–11:30PM', cuisine: 'Filipino', address: 'KB Lepanto I Bldg, 1 Loyola St, Sampaloc, Manila', lat: 14.60776, lon: 120.993, approx: true },

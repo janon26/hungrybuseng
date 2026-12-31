@@ -1,0 +1,33 @@
+import type { ListedPlace } from './areaLists'
+
+// "approx" marks a position taken from the street or building rather than the place itself
+export const KAPITOLYO: ListedPlace[] = [
+  { name: 'Cafe Juanita', hours: 'Mon–Sun 10AM–9PM', cuisine: 'Filipino / Thai', address: '19 W Capitol Dr, Kapitolyo, Pasig', lat: 14.57283, lon: 121.06081 },
+  { name: 'Locavore Kitchen & Drinks', hours: 'Daily 11AM–11PM (Verify)', cuisine: 'Modern Filipino', address: '10 Brixton St, Kapitolyo, Pasig', lat: 14.57235, lon: 121.05735, approx: true },
+  { name: 'Kanto Freestyle Breakfast', hours: 'Open 24 hours', cuisine: 'Filipino / Breakfast', address: '6A 1st St, Kapitolyo, Pasig', lat: 14.57413, lon: 121.06062 },
+  { name: 'Frankie\'s New York Buffalo Wings', hours: 'Mon & Wed–Thu 10AM–11PM, Tue & Fri–Sun 10AM–12AM', cuisine: 'American / Wings', address: '1st St cor San Rafael St, Kapitolyo, Pasig', lat: 14.57122, lon: 121.06107, approx: true },
+  { name: 'Warung Kapitolyo', hours: 'Tue–Sun 11AM–2PM, 5PM–9PM (Mon Closed)', cuisine: 'Indonesian', address: '83 East Capitol Dr, Kapitolyo, Pasig', lat: 14.56761, lon: 121.05918 },
+  { name: 'COLAB Cafe', hours: 'Mon–Fri 8AM–8PM, Sat 8AM–9PM (Sun Closed)', cuisine: 'Cafe / Coffee', address: 'Units 202–203, The Vantage, W Capitol Dr cor United St, Pasig', lat: 14.5729, lon: 121.06004, approx: true },
+  { name: 'Pancho Cafe', hours: 'Open 24 hours', cuisine: 'Cafe / Comfort Food', address: 'G/F, The Vantage at Kapitolyo, W Capitol Dr cor United St, Pasig', lat: 14.5729, lon: 121.06004, approx: true },
+  { name: 'Loop Kapitolyo', hours: 'Mon–Fri 8AM–7PM, Sat–Sun 7AM–7PM', cuisine: 'Cafe / Matcha & Coffee', address: '3 San Rafael St, Kapitolyo, Pasig', lat: 14.57122, lon: 121.06107, approx: true },
+  { name: 'The Beach House', hours: 'Daily 9AM–9PM', cuisine: 'Cafe / Coffee', address: 'Kapitolyo, Pasig' },
+  { name: 'Soul Good', hours: 'Daily 10AM–10PM', cuisine: 'Healthy / Cafe', address: '57 East Capitol Dr, Kapitolyo, Pasig', lat: 14.57015, lon: 121.05846, approx: true },
+  { name: 'Habagat Coffee and Outdoor Lifestyle', hours: 'Wed–Thu 12–9PM, Fri–Sun 9AM–9PM', cuisine: 'Cafe / Coffee', address: '77 San Rafael St, Kapitolyo, Pasig', lat: 14.57438, lon: 121.0605 },
+  { name: 'Wabi Cafe', hours: 'Verify', cuisine: 'Cafe / Coffee', address: '4/F, Hallare Bldg, 10 East Capitol Dr, Kapitolyo, Pasig', lat: 14.57015, lon: 121.05846, approx: true },
+  { name: '1C Coffee', hours: 'Mon–Fri 8AM–6PM, Sat–Sun 7AM–6PM', cuisine: 'Cafe / Coffee', address: 'Kapitolyo, Pasig' },
+  { name: 'Ramen Wave', hours: 'Mon–Thu 11AM–9PM, Fri–Sun 11AM–11PM', cuisine: 'Japanese / Ramen', address: '1 Brixton St, Kapitolyo, Pasig', lat: 14.57293, lon: 121.05845 },
+  { name: 'Haru Sushi Bar & Restaurant', hours: 'Mon–Sun 11AM–2:30PM, 5–10PM', cuisine: 'Japanese / Sushi', address: 'West Capitol Dr, Kapitolyo, Pasig', lat: 14.57292, lon: 121.06089 },
+  { name: 'Charlie\'s Grind & Grill', hours: 'Mon–Sun 11AM–8:30PM', cuisine: 'Burgers / Grill', address: '16 East Capitol Dr, Kapitolyo, Pasig', lat: 14.57158, lon: 121.06061 },
+  { name: 'Mad Mark\'s Creamery & Good Eats', hours: 'Mon–Sun 11AM–9PM', cuisine: 'Sandwiches / Ice Cream', address: '23 East Capitol Dr, Kapitolyo, Pasig', lat: 14.57015, lon: 121.05846, approx: true },
+  { name: 'Silantro Fil-Mex Cantina', hours: 'Mon–Sun 11AM–9PM', cuisine: 'Fil-Mex', address: '75 East Capitol Dr, Kapitolyo, Pasig', lat: 14.56773, lon: 121.05789 },
+  { name: 'Thai Dara', hours: 'Mon–Sun 11AM–9PM', cuisine: 'Thai', address: '23 East Capitol Dr, Kapitolyo, Pasig', lat: 14.57343, lon: 121.05739 },
+  { name: 'Three Sisters', hours: 'Mon–Thu & Sun 10AM–8PM, Fri–Sat 10AM–9PM', cuisine: 'Filipino / BBQ', address: '10 East Capitol Dr, Kapitolyo, Pasig', lat: 14.56757, lon: 121.05675 },
+  { name: 'Poco Deli', hours: 'Mon–Fri 11AM–10PM, Sat–Sun 9AM–10PM', cuisine: 'Deli / Comfort Food', address: '21 East Capitol Dr, Kapitolyo, Pasig', lat: 14.57554, lon: 121.06239 },
+  { name: 'Rub Ribs & BBQ', hours: 'Mon–Sun 11AM–9PM', cuisine: 'BBQ / Ribs', address: '88 East Capitol Dr, Kapitolyo, Pasig', lat: 14.56774, lon: 121.05864 },
+  { name: 'Cosmic', hours: 'Mon–Sun 9AM–9PM', cuisine: 'Vegan / Cafe', address: 'Kapitolyo, Pasig', lat: 14.57322, lon: 121.06201 },
+  { name: 'Tittos Latin BBQ & Brew', hours: 'Mon–Tue 11AM–9PM, Wed–Sat 11AM–1AM, Sun 11AM–10PM', cuisine: 'Latin American / BBQ', address: '16 E Capitol Dr, Kapitolyo, Pasig' },
+  { name: 'Cheech and Chang HK Roasts', hours: 'Mon Closed, Tue–Sun 6PM–12AM', cuisine: 'Chinese / Roasts', address: '75 W Capitol Dr, Kapitolyo, Pasig' },
+  { name: 'Couch Club Kapitolyo', hours: 'Mon Closed, Tue–Thu 11AM–7PM, Fri–Sun 11AM–8PM', cuisine: 'Cafe', address: '76 San Rafael St, Kapitolyo, Pasig', lat: 14.57122, lon: 121.06107, approx: true },
+  { name: 'Molly\'s Donuts & Asian Cafe Eats', hours: 'Mon–Sun 8:30AM–8PM', cuisine: 'Bakery / Donuts', address: 'G/F Pioneer Center, Pioneer St cor United St, Pasig', lat: 14.57464, lon: 121.05768, approx: true },
+  { name: 'Take Five Slow Bar', hours: 'Mon–Tue Closed, Wed 1:30–8:30PM, Thu–Sat 1–8:30PM, Sun 1–8PM', cuisine: 'Cafe / Coffee', address: '91 E Capitol Dr, Kapitolyo, Pasig' },
+]

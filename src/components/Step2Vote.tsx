@@ -25,10 +25,12 @@ const SpotDetails: React.FC<{ spot: Restaurant }> = ({ spot }) => (
     <span className="block text-base font-extrabold text-white">{spot.name}</span>
     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-400">
       <span className="px-2 py-0.5 rounded-md bg-slate-700/80 text-slate-300">{spot.cuisine}</span>
-      <span className="flex items-center gap-1">
-        <MapPin className="w-3 h-3 text-orange-400" />
-        {spot.distanceNote}
-      </span>
+      {spot.distanceNote && (
+        <span className="flex items-center gap-1">
+          <MapPin className="w-3 h-3 text-orange-400" />
+          {spot.distanceNote}
+        </span>
+      )}
       <OpenBadge hours={spot.hours} />
     </span>
   </span>

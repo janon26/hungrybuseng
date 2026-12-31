@@ -86,8 +86,7 @@ export const Step3Receipt: React.FC<Step3ReceiptProps> = ({
 🏆 *OFFICIAL WINNER:*
 👉 *${winner.name}*
 🗳️ ${verdict}
-🏷️ Cuisine: ${winner.cuisine}
-📍 Distance: ${winner.distanceNote}${winner.hours ? `\n🕒 Hours: ${winner.hours}` : ''}
+🏷️ Cuisine: ${winner.cuisine}${winner.distanceNote ? `\n📍 Distance: ${winner.distanceNote}` : ''}${winner.hours ? `\n🕒 Hours: ${winner.hours}` : ''}
 
 📊 *Votes:*
 ${voteText}
@@ -170,9 +169,7 @@ ${voteText}
               <span className="font-bold underline">{winner.cuisine}</span>
             </div>
 
-            <div className="text-[11px] text-slate-600">
-              📍 {winner.distanceNote}
-            </div>
+            {winner.distanceNote && <div className="text-[11px] text-slate-600">📍 {winner.distanceNote}</div>}
             <OpenBadge hours={winner.hours} onPaper />
             <div className="text-xs font-bold text-slate-900">{verdict}</div>
           </div>

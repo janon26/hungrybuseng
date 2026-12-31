@@ -34,7 +34,12 @@ function parseTime(text: string, fallbackSuffix?: string): number | null {
 
 /** One list of opening slots for each day, Sunday first. Null if the text can't be read. */
 export function parseHours(text: string): Slot[][] | null {
-  const clean = text.toLowerCase().replace(/[–—]/g, '-').trim()
+  const clean = text
+    .toLowerCase()
+    .replace(/[–—]/g, '-')
+    // "(Mon Closed)" says the same as ", Mon Closed"
+    .replace(/\s*\(([a-z&\s-]+closed)\)/g, ', $1')
+    .trim()
   if (/^(open )?24 ?(hours|\/ ?7)$/.test(clean)) return EVERY_DAY.map(() => [[0, DAY]])
 
   const week: Slot[][] = EVERY_DAY.map(() => [])

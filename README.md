@@ -11,7 +11,7 @@ So I built something that gets you there quicker.
 - Free restaurant discovery with no API key
 - Location search that forgives most typos, plus optional device location
 - Search within 1, 2 or 3 km
-- Our own list for Sampaloc, showing which places are open now
+- Our own lists for 13 popular areas, showing which places are open now
 - No fast food and cuisine filters
 - Ten random places, one branch per chain. Keep the good ones and swap the rest
 - Pass-the-phone voting with a tie-breaker

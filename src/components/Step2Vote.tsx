@@ -147,7 +147,7 @@ export const Step2Vote: React.FC<Step2VoteProps> = ({
         <button type="button" onClick={() => breakTie(tied)} disabled={isSpinning} className={primaryButton}>
           <span className="flex items-center justify-center gap-2">
             <Dices className={`w-5 h-5 ${isSpinning ? 'animate-spin' : ''}`} />
-            {isSpinning ? 'Spinning Roulette...' : '🎲 AI Tie-Breaker'}
+            {isSpinning ? 'Spinning Roulette...' : 'AI Tie-Breaker'}
           </span>
         </button>
       </div>

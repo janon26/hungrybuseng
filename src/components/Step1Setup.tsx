@@ -3,7 +3,7 @@ import { MapPin, Navigation, Users, Plus, X, UtensilsCrossed, Sparkles, Loader2,
 import type { CravingConfig } from '../types'
 import { soundFX } from '../utils/audio'
 import { AREA_LISTS } from '../data/areaLists'
-import { CUISINE_CHOICES, RADIUS_OPTIONS_KM } from '../services/restaurants'
+import { CUISINE_CHOICES, RADIUS_OPTIONS_KM, distanceInKm } from '../services/restaurants'
 import { describeCoordinates, searchLocations, type LocationResult } from '../services/location'
 
 interface Step1SetupProps {
@@ -152,7 +152,11 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
   }
 
   const applyCoordinates = async (latitude: number, longitude: number) => {
+    // Inside a popular area, use its list, with distances from where you are
+    const kmTo = (hub: (typeof QUICK_HUBS)[number]) => distanceInKm(latitude, longitude, hub.lat, hub.lng)
+    const nearest = QUICK_HUBS.reduce((best, hub) => (kmTo(hub) < kmTo(best) ? hub : best))
     const label =
+      (kmTo(nearest) <= 1 && nearest.label) ||
       (await describeCoordinates(latitude, longitude).catch(() => null)) ||
       `Near (${latitude.toFixed(3)}, ${longitude.toFixed(3)})`
     chooseLocation({ label, lat: latitude, lng: longitude })

@@ -51,7 +51,7 @@ function matchesFilters(tags: Record<string, string>, config: CravingConfig): bo
   )
 }
 
-function distanceInKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+export function distanceInKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const radians = (value: number) => (value * Math.PI) / 180
   const dLat = radians(lat2 - lat1)
   const dLon = radians(lon2 - lon1)

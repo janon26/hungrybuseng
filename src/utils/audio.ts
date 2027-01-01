@@ -14,7 +14,8 @@ class SoundFX {
   }
 
   private getContext(): AudioContext | null {
-    if (typeof window === 'undefined' || this.muted) return null
+    // Browsers block audio before the first tap, such as on a reloaded receipt
+    if (typeof window === 'undefined' || this.muted || navigator.userActivation?.hasBeenActive === false) return null
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext
       if (AudioCtx) {

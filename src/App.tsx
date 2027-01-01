@@ -211,7 +211,7 @@ export const App: React.FC = () => {
               <button
                 type="button"
                 onClick={handleBack}
-                className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-slate-200"
+                className="py-2 -mt-2 mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-slate-200"
               >
                 <ArrowLeft className="w-4 h-4" />
                 Back to setup

@@ -207,18 +207,16 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
     onChangeConfig({ ...config, cuisines: next })
   }
 
+  const pendingName = newFriendName.trim()
+  const isTaken = config.friends.some((name) => name.toLowerCase() === pendingName.toLowerCase())
+
   const handleAddFriend = (e?: React.FormEvent) => {
     if (e) e.preventDefault()
-    const trimmed = newFriendName.trim()
-    if (!trimmed) return
-    if (config.friends.map((f) => f.toLowerCase()).includes(trimmed.toLowerCase())) {
-      setNewFriendName('')
-      return
-    }
+    if (!pendingName || isTaken) return
     soundFX.playPop()
     onChangeConfig({
       ...config,
-      friends: [...config.friends, trimmed],
+      friends: [...config.friends, pendingName],
     })
     setNewFriendName('')
   }
@@ -494,6 +492,7 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
               <span>Add</span>
             </button>
           </form>
+          {isTaken && <p className="text-[11px] text-amber-400">{pendingName} is already on the list.</p>}
           {config.friends.length < 2 && (
             <p className="text-[11px] text-amber-400">
               Add at least 2 names to start voting.

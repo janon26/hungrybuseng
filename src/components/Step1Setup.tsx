@@ -493,6 +493,9 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
             </button>
           </form>
           {isTaken && <p className="text-[11px] text-amber-400">{pendingName} is already on the list.</p>}
+          {pendingName && !isTaken && (
+            <p className="text-[11px] text-slate-400">Tap Add to include {pendingName}.</p>
+          )}
           {config.friends.length < 2 && (
             <p className="text-[11px] text-amber-400">
               Add at least 2 names to start voting.

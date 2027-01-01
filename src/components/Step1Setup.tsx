@@ -262,6 +262,8 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
               enterKeyHint="search"
               value={config.location}
               onChange={(e) => handleLocationChange(e.target.value)}
+              // Safari places the cursor after focusing, so select a moment later
+              onFocus={({ currentTarget }) => setTimeout(() => currentTarget.select())}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') void handleSearch()
                 if (e.key === 'Escape') closeResults()

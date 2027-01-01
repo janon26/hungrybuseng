@@ -20,7 +20,7 @@ Change ☐ to ☑ when a task is finished. Task sizes: **S** is quick, **M** tak
 
 | | Date | Task | Details | Done when |
 | :-: | --- | --- | --- | --- |
-| ☐ | Fri 1 Jan | **Phone test** (S) | Play a full round on Android and iPhone. Try Near Me, a Google Maps link and Copy for Group Chat. Holiday hours may throw off Open now today. | Problems are written down |
+| ☐ | Fri 1 Jan | **Phone test** (S) | Play a full round on Android and iPhone. Try Near Me, a Google Maps link and Copy for Group Chat. Holiday hours may throw off Open now today. | [Problems are written down](docs/phone-test.md) |
 | ☐ | Sat 2 Jan | **Local setup** (S) | `git pull`, `npm install`, `npm run dev`. | The app runs locally and Sampaloc shows its own list |
 | ☐ | Sun 3 Jan | **Watch friends use it** (S) | Hand over the phone without explaining. Note where people hesitate or tap the wrong thing. | Top three annoyances noted |
 | ☐ | Mon 4 Jan | **Fix outdated wording** (S) | Popular areas now use their own lists. Update the cuisine hint and map credit in `Step1Setup.tsx` and the footer in `App.tsx`. Keep the OpenStreetMap credit. | Wording is right for popular and typed areas |

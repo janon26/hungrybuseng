@@ -41,7 +41,7 @@ const MapsLink: React.FC<{ spot: Restaurant }> = ({ spot }) => (
     href={mapsUrl(spot)}
     target="_blank"
     rel="noopener noreferrer"
-    className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-orange-400"
+    className="inline-flex items-center gap-1 py-2 -my-2 text-xs text-slate-400 hover:text-orange-400"
   >
     <span>Google Maps</span>
     <ExternalLink className="w-3 h-3" />

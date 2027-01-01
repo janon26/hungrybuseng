@@ -254,7 +254,7 @@ export const Step1Setup: React.FC<Step1SetupProps> = ({
               <MapPin className="w-4 h-4 text-orange-400" />
               <span>Target Location or Mall</span>
             </label>
-            <span className="text-[11px] text-slate-400">Neighborhood, City, or Mall</span>
+            <span className="hidden sm:inline text-[11px] text-slate-400">Neighborhood, City, or Mall</span>
           </div>
 
           <div className="flex gap-2">

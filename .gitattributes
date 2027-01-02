@@ -1,0 +1,2 @@
+# Stops Windows from switching files to CRLF
+* text=auto eol=lf
